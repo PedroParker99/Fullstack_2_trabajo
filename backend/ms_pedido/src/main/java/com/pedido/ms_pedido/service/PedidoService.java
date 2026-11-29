@@ -16,11 +16,13 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class PedidoService {
@@ -32,6 +34,7 @@ public class PedidoService {
     private final RestClient usuarioClient = RestClient.create("http://localhost:8087");
     private final RestClient productoClient = RestClient.create("http://localhost:8081");
     private final RestClient direccionClient = RestClient.create("http://localhost:8086");
+    private final RestClient cuponClient = RestClient.create("http://localhost:8088");
 
     public PedidoService(PedidoRepository pedidoRepository,
                          DetallePedidoRepository detallePedidoRepository,
@@ -54,8 +57,82 @@ public class PedidoService {
     ) {}
     private record MovimientoStockRequest(Integer cantidad) {}
 
+    private record CuponResponse(
+            Long id,
+            String codigo,
+            BigDecimal descuento
+    ) {}
+
+    private CuponResponse validarCupon(String codigo) {
+        try {
+            CuponResponse cupon = cuponClient.get()
+                    .uri("/api/cupones/validar/{codigo}", codigo.trim())
+                    .retrieve()
+                    .body(CuponResponse.class);
+
+            if (cupon == null || cupon.id() == null ||
+                    cupon.descuento() == null ||
+                    cupon.descuento().compareTo(BigDecimal.ZERO) <= 0 ||
+                    cupon.descuento().compareTo(BigDecimal.valueOf(100)) > 0) {
+                throw error(HttpStatus.BAD_REQUEST, "El cupon no es valido");
+            }
+
+            return cupon;
+
+        } catch (HttpClientErrorException.NotFound e) {
+            throw error(HttpStatus.BAD_REQUEST, "El cupon no existe");
+
+        } catch (HttpClientErrorException.BadRequest e) {
+            throw error(HttpStatus.BAD_REQUEST, "El cupon no esta disponible");
+
+        } catch (HttpClientErrorException.Conflict e) {
+            throw error(HttpStatus.CONFLICT, "El cupon agoto sus usos");
+
+        } catch (RestClientException e) {
+            throw error(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo verificar el cupon");
+        }
+    }
+
     private ResponseStatusException error(HttpStatus estado, String mensaje) {
         return new ResponseStatusException(estado, mensaje);
+    }
+
+    private CuponResponse moverUsoCupon(Long cuponId,
+                                    String referenciaPedido,
+                                    boolean consumir) {
+
+        return ejecutarMovimientoCupon(cuponId, referenciaPedido,
+                consumir ? "consumir" : "devolver");
+        }
+
+        private CuponResponse ejecutarMovimientoCupon(Long cuponId,
+                                                    String referenciaPedido,
+                                                    String accion) {
+
+        try {
+            return cuponClient.patch()
+                    .uri("/api/cupones/{id}/" + accion + "/{referencia}",
+                            cuponId, referenciaPedido)
+                    .retrieve()
+                    .body(CuponResponse.class);
+
+        } catch (HttpClientErrorException.NotFound e) {
+            throw error(HttpStatus.BAD_REQUEST,
+                    "El cupon o su referencia no existe");
+
+        } catch (HttpClientErrorException.BadRequest e) {
+            throw error(HttpStatus.BAD_REQUEST,
+                    "El cupon no esta disponible");
+
+        } catch (HttpClientErrorException.Conflict e) {
+            throw error(HttpStatus.CONFLICT,
+                    "No se pudo realizar el movimiento del cupon");
+
+        } catch (RestClientException e) {
+            throw error(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo confirmar el movimiento del cupon");
+        }
     }
 
     private void moverStock(Long productoId, Integer cantidad, boolean descontar) {
@@ -252,8 +329,6 @@ public class PedidoService {
 
         pedido.setDireccionEntrega(direccionCompleta);
 
-        verificarUsuario(pedido.getUsuarioId());
-
         if (detalles == null || detalles.isEmpty()) {
             throw error(HttpStatus.BAD_REQUEST, "El pedido debe contener al menos un producto");
         }
@@ -279,14 +354,51 @@ public class PedidoService {
         pedido.setId(null);
         pedido.setFechaPedido(LocalDateTime.now());
         pedido.setEstado("PENDIENTE");
-        pedido.setTotal(total);
+        pedido.setSubtotal(total);
+        pedido.setDescuento(BigDecimal.ZERO);
+        pedido.setCuponId(null);
+        pedido.setReferenciaCupon(null);
+
+        if (pedido.getCodigoCupon() != null &&
+                !pedido.getCodigoCupon().isBlank()) {
+
+            CuponResponse cupon = validarCupon(pedido.getCodigoCupon());
+
+            BigDecimal descuento = total
+                    .multiply(cupon.descuento())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+
+            pedido.setCuponId(cupon.id());
+            pedido.setReferenciaCupon(UUID.randomUUID().toString());
+            pedido.setCodigoCupon(cupon.codigo());
+            pedido.setDescuento(descuento);
+            pedido.setTotal(total.subtract(descuento));
+
+        } else {
+            pedido.setCodigoCupon(null);
+            pedido.setTotal(total);
+        }
 
         List<Long> descontados = new ArrayList<>();
+        boolean cuponConsumido = false;
 
         try {
             for (Map.Entry<Long, Integer> entrada : cantidades.entrySet()) {
                 moverStock(entrada.getKey(), entrada.getValue(), true);
                 descontados.add(entrada.getKey());
+            }
+
+            if (pedido.getCuponId() != null) {
+                CuponResponse cupon = moverUsoCupon(pedido.getCuponId(), pedido.getReferenciaCupon(), true);
+                cuponConsumido = true;
+
+                BigDecimal descuento = pedido.getSubtotal()
+                        .multiply(cupon.descuento())
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+
+                pedido.setCodigoCupon(cupon.codigo());
+                pedido.setDescuento(descuento);
+                pedido.setTotal(pedido.getSubtotal().subtract(descuento));
             }
 
             return transactionTemplate.execute(status -> {
@@ -302,11 +414,19 @@ public class PedidoService {
             });
 
         } catch (RuntimeException e) {
-            compensarStock(cantidades, descontados, false);
+            try {
+                if (cuponConsumido) {
+                    moverUsoCupon(pedido.getCuponId(), pedido.getReferenciaCupon(), false);
+                }
+            } finally {
+                compensarStock(cantidades, descontados, false);
+            }
+
             throw e;
         }
-    }
+        }
 
+    @Transactional
     public Pedido actualizarEstado(Long id, String estado) {
         List<String> estados = List.of(
                 "PENDIENTE", "CONFIRMADO", "EN_PREPARACION",
@@ -317,7 +437,11 @@ public class PedidoService {
             throw error(HttpStatus.BAD_REQUEST, "Estado de pedido inválido");
         }
 
-        Pedido pedido = buscarPedido(id);
+        Pedido pedido = pedidoRepository.buscarParaActualizar(id)
+                .orElseThrow(() -> error(
+                        HttpStatus.NOT_FOUND,
+                        "Pedido no encontrado con ID: " + id
+                ));
         String actual = pedido.getEstado();
 
         if ("CANCELADO".equals(actual)) {
@@ -338,6 +462,7 @@ public class PedidoService {
             );
 
             List<Long> devueltos = new ArrayList<>();
+            boolean cuponDevuelto = false;
 
             try {
                 for (Map.Entry<Long, Integer> entrada : cantidades.entrySet()) {
@@ -345,16 +470,30 @@ public class PedidoService {
                     devueltos.add(entrada.getKey());
                 }
 
-                return transactionTemplate.execute(status -> {
-                    pedido.setEstado("CANCELADO");
-                    return pedidoRepository.saveAndFlush(pedido);
-                });
+                if (pedido.getCuponId() != null) {
+                    moverUsoCupon(pedido.getCuponId(),
+                            pedido.getReferenciaCupon(), false);
+                    cuponDevuelto = true;
+                }
+
+                pedido.setEstado("CANCELADO");
+                return pedidoRepository.saveAndFlush(pedido);
 
             } catch (RuntimeException e) {
-                compensarStock(cantidades, devueltos, true);
+                try {
+                    if (cuponDevuelto) {
+                        ejecutarMovimientoCupon(
+                                pedido.getCuponId(),
+                                pedido.getReferenciaCupon(),
+                                "restaurar");
+                    }
+                } finally {
+                    compensarStock(cantidades, devueltos, true);
+                }
+
                 throw e;
             }
-        }
+            }
 
         pedido.setEstado(estado);
         return pedidoRepository.save(pedido);

@@ -41,4 +41,23 @@ public class Pedido {
 
     @Schema(accessMode = Schema.AccessMode.READ_ONLY)
     private String direccionEntrega;
+
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY)
+    @Column(name = "cupon_id")
+    private Long cuponId;
+
+    @Column(name = "codigo_cupon")
+    private String codigoCupon;
+
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY)
+    @Column(name = "referencia_cupon", unique = true, length = 36)
+    private String referenciaCupon;
+
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY)
+    @Column(precision = 12, scale = 2)
+    private BigDecimal subtotal;
+
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY)
+    @Column(precision = 12, scale = 2)
+    private BigDecimal descuento;
 }

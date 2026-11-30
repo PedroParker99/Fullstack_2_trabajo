@@ -29,7 +29,7 @@ const colorEstado: Record<string, string> = {
 }
 
 function Perfil() {
-  const { usuario, cerrarSesion, iniciarSesion } = useSesion()
+  const { usuario, cerrarSesion, actualizarDatosSesion } = useSesion() // ← cambio paso 4
   const [seccion, setSeccion] = useState<Seccion>('perfil')
 
   // Edición: qué se está editando, si se está guardando y el mensaje de error
@@ -52,12 +52,13 @@ function Perfil() {
   const direcciones = useDatosApi(cargarDirecciones, [])
 
   // Guarda los datos personales en ms_usuario y actualiza la sesión
+  // (conserva el token: solo cambian los datos del usuario)
   const guardarDatos = async (datos: Usuario) => {
     setGuardando(true)
     setError(null)
     try {
       const actualizado = await actualizarUsuario(datos)
-      iniciarSesion(actualizado)
+      actualizarDatosSesion(actualizado) // ← cambio paso 4
       setEditandoDatos(false)
     } catch (e) {
       setError(obtenerMensajeError(e))

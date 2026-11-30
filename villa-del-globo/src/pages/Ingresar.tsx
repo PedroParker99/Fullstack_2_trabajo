@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useSesion } from '../hooks/useSesion'
 import { ingresar } from '../services/usuarioService'
 import { obtenerMensajeError } from '../utils/errores'
@@ -8,6 +8,8 @@ import { obtenerMensajeError } from '../utils/errores'
 function Ingresar() {
   const { iniciarSesion } = useSesion()
   const navigate = useNavigate()
+  // Si RutaProtegida nos mandó aquí, `desde` es la página que la persona quería ver.
+  const desde = (useLocation().state as { desde?: string } | null)?.desde
 
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
@@ -23,11 +25,11 @@ function Ingresar() {
     try {
       // ms_usuario compara la contraseña con el hash BCrypt guardado.
       // Si no coincide responde 401 y caemos en el catch.
-      // Por ahora solo usamos `usuario`; el `token` se guarda en el paso 4.
-      const { usuario } = await ingresar(correo, contrasena)
+      const { token, usuario } = await ingresar(correo, contrasena)
 
-      iniciarSesion(usuario)
-      navigate(usuario.rol === 'ADMIN' ? '/admin' : '/coleccion')
+      // Guarda el token y el usuario: desde aquí Axios envía el token en cada petición.
+      iniciarSesion(token, usuario)
+      navigate(desde ?? (usuario.rol === 'ADMIN' ? '/admin' : '/coleccion'), { replace: true })
     } catch (e) {
       setError(obtenerMensajeError(e))
       setContrasena('') // por seguridad, se borra lo escrito

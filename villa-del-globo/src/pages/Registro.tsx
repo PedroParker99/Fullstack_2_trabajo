@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useSesion } from '../hooks/useSesion'
 import type { Usuario } from '../models/Usuario'
-import { crearUsuario } from '../services/usuarioService'
+import { crearUsuario, ingresar } from '../services/usuarioService'
 import type { NuevoUsuario } from '../services/usuarioService'
 import { obtenerMensajeError } from '../utils/errores'
 import { LARGO_MINIMO_CONTRASENA, validarContrasena, validarTelefono } from '../utils/validaciones'
@@ -49,9 +49,12 @@ function Registro() {
     setError(null)
 
     try {
-      const usuario = await crearUsuario(formulario)
+      await crearUsuario(formulario)
+      // Crear la cuenta no entrega token: se hace el login con los mismos datos
+      // para que quede conectado apenas crea su cuenta.
+      const { token, usuario } = await ingresar(formulario.correo, formulario.contrasena)
+      iniciarSesion(token, usuario)
       setUsuarioCreado(usuario)
-      iniciarSesion(usuario) // queda conectado apenas crea su cuenta
       setFormulario(formularioVacio)
       setConfirmacion('')
     } catch (e) {

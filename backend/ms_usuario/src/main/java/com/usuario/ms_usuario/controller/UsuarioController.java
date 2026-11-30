@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 import java.util.List;
+import com.usuario.ms_usuario.dto.LoginRequest;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -46,6 +47,14 @@ public class UsuarioController {
     public ResponseEntity<Usuario> crearUsuario(@Valid @RequestBody Usuario usuario) {
         Usuario nuevoUsuario = usuarioService.crearUsuario(usuario);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario);
+    }
+
+    @Operation(summary = "Iniciar sesión")
+    @ApiResponse(responseCode = "200", description = "Sesión iniciada")
+    @ApiResponse(responseCode = "401", description = "Credenciales inválidas")
+    @PostMapping("/login")
+    public Usuario iniciarSesion(@Valid @RequestBody LoginRequest solicitud) {
+        return usuarioService.iniciarSesion(solicitud);
     }
 
     @Operation(summary = "Actualizar un usuario")

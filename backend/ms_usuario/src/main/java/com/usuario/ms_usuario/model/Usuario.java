@@ -9,6 +9,8 @@ import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "usuarios")
@@ -34,12 +36,16 @@ public class Usuario {
     private String correo;
 
     @NotBlank(message = "El teléfono es obligatorio")
-    @Pattern(
-            regexp = "^[0-9]{9}$",
-            message = "El teléfono debe contener exactamente 9 dígitos"
-    )
+    @Pattern(regexp = "^[0-9]{9}$", message = "El teléfono debe contener exactamente 9 dígitos")
     private String telefono;
 
     @NotBlank(message = "El rol es obligatorio")
     private String rol;
+    // WRITE_ONLY: se puede ENVIAR en el JSON (registro), pero la API
+    // nunca la DEVUELVE en las respuestas (GET, login, etc.).
+    // No lleva @NotBlank porque al EDITAR un usuario no se envía;
+    // el service la exige solo al crear.
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
+    private String contrasena;
 }

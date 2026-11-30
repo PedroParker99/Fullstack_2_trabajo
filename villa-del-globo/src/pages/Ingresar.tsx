@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useSesion } from '../hooks/useSesion'
-import { buscarUsuarioPorCorreo } from '../services/usuarioService'
+import { ingresar } from '../services/usuarioService'
 import { obtenerMensajeError } from '../utils/errores'
 
 function Ingresar() {
   const { iniciarSesion } = useSesion()
   const navigate = useNavigate()
+  // Si RutaProtegida nos mandó aquí, `desde` es la página que la persona quería ver.
+  const desde = (useLocation().state as { desde?: string } | null)?.desde
 
   const [correo, setCorreo] = useState('')
+  const [contrasena, setContrasena] = useState('')
+  const [verContrasena, setVerContrasena] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -19,17 +23,16 @@ function Ingresar() {
     setError(null)
 
     try {
-      const usuario = await buscarUsuarioPorCorreo(correo)
+      // ms_usuario compara la contraseña con el hash BCrypt guardado.
+      // Si no coincide responde 401 y caemos en el catch.
+      const { token, usuario } = await ingresar(correo, contrasena)
 
-      if (!usuario) {
-        setError('No encontramos una cuenta con ese correo.')
-        return
-      }
-
-      iniciarSesion(usuario)
-      navigate(usuario.rol === 'ADMIN' ? '/admin' : '/coleccion')
+      // Guarda el token y el usuario: desde aquí Axios envía el token en cada petición.
+      iniciarSesion(token, usuario)
+      navigate(desde ?? (usuario.rol === 'ADMIN' ? '/admin' : '/coleccion'), { replace: true })
     } catch (e) {
       setError(obtenerMensajeError(e))
+      setContrasena('') // por seguridad, se borra lo escrito
     } finally {
       setEnviando(false)
     }
@@ -48,10 +51,32 @@ function Ingresar() {
             type="email"
             className="form-control"
             placeholder="tucorreo@ejemplo.cl"
+            autoComplete="email"
             required
             value={correo}
             onChange={(e) => setCorreo(e.target.value)}
           />
+
+          <label htmlFor="contrasenaIngreso" className="form-label mt-3">Contraseña</label>
+          <div className="input-group">
+            <input
+              id="contrasenaIngreso"
+              type={verContrasena ? 'text' : 'password'}
+              className="form-control"
+              autoComplete="current-password"
+              required
+              value={contrasena}
+              onChange={(e) => setContrasena(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => setVerContrasena((actual) => !actual)}
+              aria-label={verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              <i className={verContrasena ? 'bi bi-eye-slash' : 'bi bi-eye'}></i>
+            </button>
+          </div>
 
           {error && (
             <div className="alert alert-danger mt-3 mb-0" role="alert">

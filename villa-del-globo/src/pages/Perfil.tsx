@@ -17,6 +17,7 @@ import { obtenerPedidosUsuario } from '../services/pedidoService'
 import { actualizarUsuario } from '../services/usuarioService'
 import { obtenerMensajeError } from '../utils/errores'
 import { formatearPrecio } from '../utils/formato'
+import { textoUbicacion } from '../services/ubicacionService'
 
 type Seccion = 'perfil' | 'compras' | 'direcciones'
 
@@ -28,7 +29,7 @@ const colorEstado: Record<string, string> = {
 }
 
 function Perfil() {
-  const { usuario, cerrarSesion, iniciarSesion } = useSesion()
+  const { usuario, cerrarSesion, actualizarDatosSesion } = useSesion() // ← cambio paso 4
   const [seccion, setSeccion] = useState<Seccion>('perfil')
 
   // Edición: qué se está editando, si se está guardando y el mensaje de error
@@ -51,12 +52,13 @@ function Perfil() {
   const direcciones = useDatosApi(cargarDirecciones, [])
 
   // Guarda los datos personales en ms_usuario y actualiza la sesión
+  // (conserva el token: solo cambian los datos del usuario)
   const guardarDatos = async (datos: Usuario) => {
     setGuardando(true)
     setError(null)
     try {
       const actualizado = await actualizarUsuario(datos)
-      iniciarSesion(actualizado)
+      actualizarDatosSesion(actualizado) // ← cambio paso 4
       setEditandoDatos(false)
     } catch (e) {
       setError(obtenerMensajeError(e))
@@ -179,24 +181,24 @@ function Perfil() {
                       onCancelar={() => setEditandoDatos(false)}
                     />
                   ) : (
-                  <div className="row g-4">
-                    <div className="col-md-6">
-                      <small className="text-muted">Nombre</small>
-                      <p className="fw-semibold mb-0">{usuario.nombre} {usuario.apellido}</p>
+                    <div className="row g-4">
+                      <div className="col-md-6">
+                        <small className="text-muted">Nombre</small>
+                        <p className="fw-semibold mb-0">{usuario.nombre} {usuario.apellido}</p>
+                      </div>
+                      <div className="col-md-6">
+                        <small className="text-muted">Correo electrónico</small>
+                        <p className="fw-semibold mb-0">{usuario.correo}</p>
+                      </div>
+                      <div className="col-md-6">
+                        <small className="text-muted">Teléfono</small>
+                        <p className="fw-semibold mb-0">{usuario.telefono}</p>
+                      </div>
+                      <div className="col-md-6">
+                        <small className="text-muted">Tipo de cuenta</small>
+                        <p className="mb-0"><span className="badge bg-rosa">{usuario.rol}</span></p>
+                      </div>
                     </div>
-                    <div className="col-md-6">
-                      <small className="text-muted">Correo electrónico</small>
-                      <p className="fw-semibold mb-0">{usuario.correo}</p>
-                    </div>
-                    <div className="col-md-6">
-                      <small className="text-muted">Teléfono</small>
-                      <p className="fw-semibold mb-0">{usuario.telefono}</p>
-                    </div>
-                    <div className="col-md-6">
-                      <small className="text-muted">Tipo de cuenta</small>
-                      <p className="mb-0"><span className="badge bg-rosa">{usuario.rol}</span></p>
-                    </div>
-                  </div>
                   )}
                 </>
               )}
@@ -275,7 +277,7 @@ function Perfil() {
                           </strong>
                           {d.predeterminada && <span className="badge bg-rosa ms-2">Predeterminada</span>}
                           <p className="small text-muted mb-0">
-                            {d.comuna}, {d.ciudad}, {d.region}
+                            {textoUbicacion(d.comuna, d.ciudad, d.region)}
                           </p>
                         </div>
                         <button

@@ -13,6 +13,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 import java.util.List;
+import com.usuario.ms_usuario.dto.LoginRequest;
+import com.usuario.ms_usuario.dto.LoginResponse;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -46,6 +48,14 @@ public class UsuarioController {
     public ResponseEntity<Usuario> crearUsuario(@Valid @RequestBody Usuario usuario) {
         Usuario nuevoUsuario = usuarioService.crearUsuario(usuario);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevoUsuario);
+    }
+
+    @Operation(summary = "Iniciar sesión: devuelve un token JWT y los datos del usuario")
+    @ApiResponse(responseCode = "200", description = "Sesión iniciada")
+    @ApiResponse(responseCode = "401", description = "Correo o contraseña incorrectos")
+    @PostMapping("/login")
+    public LoginResponse iniciarSesion(@Valid @RequestBody LoginRequest solicitud) {
+        return usuarioService.iniciarSesion(solicitud);
     }
 
     @Operation(summary = "Actualizar un usuario")

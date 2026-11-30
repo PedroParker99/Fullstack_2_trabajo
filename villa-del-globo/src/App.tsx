@@ -9,6 +9,7 @@ import Ingresar from './pages/Ingresar'
 import Perfil from './pages/Perfil'
 import AdminPanel from './pages/AdminPanel'
 import NoEncontrada from './pages/NoEncontrada'
+import RutaProtegida from './components/RutaProtegida'
 
 function App() {
   return (
@@ -19,15 +20,22 @@ function App() {
         <Route path="coleccion" element={<Coleccion />} />
         <Route path="coleccion/:tematica" element={<Coleccion />} />
         <Route path="carrito" element={<Carrito />} />
-        <Route path="checkout" element={<Checkout />} />
+        <Route path="checkout" element={<RutaProtegida><Checkout /></RutaProtegida>} />
         <Route path="registro" element={<Registro />} />
         <Route path="ingresar" element={<Ingresar />} />
-        <Route path="perfil" element={<Perfil />} />
+        <Route path="perfil" element={<RutaProtegida><Perfil /></RutaProtegida>} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>
 
-      {/* Panel de administración: sin el Navbar de la tienda */}
-      <Route path="admin" element={<AdminPanel />} />
+      {/* Panel de administración: sin el Navbar de la tienda y solo para ADMIN */}
+      <Route
+        path="admin"
+        element={
+          <RutaProtegida rol="ADMIN">
+            <AdminPanel />
+          </RutaProtegida>
+        }
+      />
     </Routes>
   )
 }

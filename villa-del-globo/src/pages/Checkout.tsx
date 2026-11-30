@@ -8,6 +8,7 @@ import { obtenerDireccionesUsuario } from '../services/direccionService'
 import { crearPedido } from '../services/pedidoService'
 import { obtenerMensajeError } from '../utils/errores'
 import { formatearPrecio } from '../utils/formato'
+import { textoUbicacion } from '../services/ubicacionService'
 
 function Checkout() {
   const { items, total, vaciar } = useCarrito()
@@ -150,7 +151,7 @@ function Checkout() {
                     <span className="badge bg-rosa ms-2">Predeterminada</span>
                   )}
                   <div className="small text-muted">
-                    {d.comuna}, {d.ciudad}, {d.region}
+                    {textoUbicacion(d.comuna, d.ciudad, d.region)}
                   </div>
                 </div>
               </label>

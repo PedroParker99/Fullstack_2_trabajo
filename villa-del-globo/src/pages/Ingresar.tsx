@@ -23,7 +23,8 @@ function Ingresar() {
     try {
       // ms_usuario compara la contraseña con el hash BCrypt guardado.
       // Si no coincide responde 401 y caemos en el catch.
-      const usuario = await ingresar(correo, contrasena)
+      // Por ahora solo usamos `usuario`; el `token` se guarda en el paso 4.
+      const { usuario } = await ingresar(correo, contrasena)
 
       iniciarSesion(usuario)
       navigate(usuario.rol === 'ADMIN' ? '/admin' : '/coleccion')

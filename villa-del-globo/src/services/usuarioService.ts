@@ -1,4 +1,5 @@
 import type { Usuario } from '../models/Usuario'
+import type { RespuestaLogin } from '../models/RespuestaLogin'
 import { apiUsuarios } from './api'
 
 // Datos que escribe la persona en el formulario de registro.
@@ -29,10 +30,10 @@ export const crearUsuario = async (datos: NuevoUsuario): Promise<Usuario> => {
 }
 
 // POST /api/usuarios/login
-// Si el correo o la contraseña no coinciden, ms_usuario responde 401
-// y Axios lanza un error con el mensaje "Correo o contraseña incorrectos".
-export const ingresar = async (correo: string, contrasena: string): Promise<Usuario> => {
-  const respuesta = await apiUsuarios.post<Usuario>('/usuarios/login', {
+// Si las credenciales son correctas, ms_usuario responde { token, usuario }.
+// Si no, responde 401 y Axios lanza un error con "Correo o contraseña incorrectos".
+export const ingresar = async (correo: string, contrasena: string): Promise<RespuestaLogin> => {
+  const respuesta = await apiUsuarios.post<RespuestaLogin>('/usuarios/login', {
     correo: correo.trim(),
     contrasena,
   })

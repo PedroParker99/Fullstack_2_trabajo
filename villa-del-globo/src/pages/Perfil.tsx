@@ -18,15 +18,9 @@ import { actualizarUsuario } from '../services/usuarioService'
 import { obtenerMensajeError } from '../utils/errores'
 import { formatearPrecio } from '../utils/formato'
 import { textoUbicacion } from '../services/ubicacionService'
+import { colorEstadoPedido } from '../utils/estadoPedido'
 
 type Seccion = 'perfil' | 'compras' | 'direcciones'
-
-const colorEstado: Record<string, string> = {
-  PENDIENTE: 'bg-warning text-dark',
-  ENVIADO: 'bg-info text-dark',
-  COMPLETADO: 'bg-success',
-  CANCELADO: 'bg-danger',
-}
 
 function Perfil() {
   const { usuario, cerrarSesion, actualizarDatosSesion } = useSesion() // ← cambio paso 4
@@ -216,7 +210,7 @@ function Perfil() {
                     <div key={p.id} className="border rounded-4 p-3 mb-3">
                       <div className="d-flex flex-wrap justify-content-between gap-2">
                         <strong>Pedido #{p.id}</strong>
-                        <span className={`badge ${colorEstado[p.estado] ?? 'bg-secondary'}`}>{p.estado}</span>
+                        <span className={`badge ${colorEstadoPedido(p.estado)}`}>{p.estado}</span>
                       </div>
                       <p className="small text-muted mb-1">
                         {new Date(p.fechaPedido).toLocaleString('es-CL')}

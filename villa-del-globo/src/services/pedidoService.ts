@@ -37,6 +37,21 @@ export const crearPedido = async (
   return respuesta.data
 }
 
+// Lo que se manda al pagar. Solo el titular y los últimos 4 dígitos,
+// nunca la tarjeta completa (así lo hacen las tiendas de verdad).
+export interface DatosPago {
+  titular: string
+  ultimos4: string
+}
+
+// POST http://localhost:8083/api/pedidos/{id}/pago
+// Pago simulado: ms_pedido responde el pedido con estado CONFIRMADO (aprobado)
+// o CANCELADO (rechazado; en ese caso el stock y el cupón se devuelven solos).
+export const pagarPedido = async (pedidoId: number, datos: DatosPago): Promise<Pedido> => {
+  const respuesta = await apiPedidos.post<Pedido>(`/pedidos/${pedidoId}/pago`, datos)
+  return respuesta.data
+}
+
 // GET http://localhost:8083/api/pedidos/{id}/detalles
 export const obtenerDetallesPedido = async (pedidoId: number): Promise<DetallePedido[]> => {
   const respuesta = await apiPedidos.get<DetallePedido[]>(`/pedidos/${pedidoId}/detalles`)

@@ -5,16 +5,10 @@ import { obtenerPedidos } from '../../services/pedidoService'
 import { obtenerInventarios, obtenerProductosBackend } from '../../services/productoApiService'
 import { obtenerUsuarios } from '../../services/usuarioService'
 import { formatearPrecio } from '../../utils/formato'
+import { colorEstadoPedido } from '../../utils/estadoPedido'
 
 interface DashboardProps {
   onIr: (seccion: string) => void
-}
-
-const colorEstado: Record<string, string> = {
-  PENDIENTE: 'bg-warning text-dark',
-  ENVIADO: 'bg-info text-dark',
-  COMPLETADO: 'bg-success',
-  CANCELADO: 'bg-danger',
 }
 
 // Resumen del panel admin (igual a perfilAdmin.html), con datos reales
@@ -132,7 +126,7 @@ function Dashboard({ onIr }: DashboardProps) {
                       <td>{new Date(p.fechaPedido).toLocaleString('es-CL')}</td>
                       <td>{formatearPrecio(p.total)}</td>
                       <td>
-                        <span className={`badge ${colorEstado[p.estado] ?? 'bg-secondary'}`}>{p.estado}</span>
+                        <span className={`badge ${colorEstadoPedido(p.estado)}`}>{p.estado}</span>
                       </td>
                     </tr>
                   ))}

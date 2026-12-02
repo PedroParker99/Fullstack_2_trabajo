@@ -40,28 +40,18 @@ public class UsuarioService {
                 ));
     }
 
+    // Registro de una cuenta nueva.
+    // Antes React mandaba el ID y el rol, y eso tenía dos problemas:
+    //   1) para saber el siguiente ID, React tenía que descargar TODOS los usuarios;
+    //   2) cualquiera podía mandar "rol": "ADMIN" y registrarse como administrador.
+    // Ahora los dos datos los decide el servidor y se ignora lo que venga en el JSON.
     public Usuario crearUsuario(Usuario usuario) {
 
         if (usuario == null ||
-                usuario.getId() == null ||
-                usuario.getId() <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Debe ingresar un ID de usuario mayor que cero"
-            );
-        }
-
-        if (usuario.getContrasena() == null || usuario.getContrasena().isBlank()) {
+                usuario.getContrasena() == null || usuario.getContrasena().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "La contraseña es obligatoria"
-            );
-        }
-
-        if (usuarioRepository.existsById(usuario.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Ya existe un usuario con ID: " + usuario.getId()
             );
         }
 
@@ -71,6 +61,14 @@ public class UsuarioService {
                     "El correo ya está registrado"
             );
         }
+
+        // El siguiente ID es el más alto que existe + 1 (si no hay nadie, parte en 1)
+        Long siguienteId = usuarioRepository.findTopByOrderByIdDesc()
+                .map(ultimo -> ultimo.getId() + 1)
+                .orElse(1L);
+
+        usuario.setId(siguienteId);
+        usuario.setRol("CLIENTE"); // nadie se puede registrar solo como ADMIN
 
         // Nunca se guarda la contraseña tal como viene: se guarda su hash BCrypt.
         usuario.setContrasena(passwordEncoder.encode(usuario.getContrasena()));
@@ -113,7 +111,12 @@ public class UsuarioService {
         usuario.setApellido(datos.getApellido());
         usuario.setCorreo(datos.getCorreo());
         usuario.setTelefono(datos.getTelefono());
-        usuario.setRol(datos.getRol());
+        // Si no viene rol (por ejemplo, desde "Mi perfil") se deja el que tenía.
+        // OJO: falta que solo el ADMIN pueda cambiar el rol; eso se hace cuando
+        // los microservicios revisen el token (tarea T1 del plan).
+        if (datos.getRol() != null && !datos.getRol().isBlank()) {
+            usuario.setRol(datos.getRol());
+        }
         // La contraseña NO se toca aquí: editar datos no debe borrarla.
 
         return usuarioRepository.save(usuario);

@@ -15,17 +15,12 @@ export const obtenerUsuarios = async (): Promise<Usuario[]> => {
 }
 
 // POST /api/usuarios
-// ms_usuario exige que se envíe el id, así que calculamos el siguiente disponible.
+// Antes aquí se pedía la lista completa de usuarios para calcular el siguiente id
+// (y se mandaba el rol). Ahora el id y el rol CLIENTE los pone ms_usuario,
+// así que solo mando lo que escribió la persona.
 // La contraseña viaja en texto plano y el backend la guarda encriptada con BCrypt.
 export const crearUsuario = async (datos: NuevoUsuario): Promise<Usuario> => {
-  const usuarios = await obtenerUsuarios()
-  const siguienteId = Math.max(0, ...usuarios.map((u) => u.id)) + 1
-
-  const respuesta = await apiUsuarios.post<Usuario>('/usuarios', {
-    ...datos,
-    id: siguienteId,
-    rol: 'CLIENTE',
-  })
+  const respuesta = await apiUsuarios.post<Usuario>('/usuarios', datos)
   return respuesta.data
 }
 

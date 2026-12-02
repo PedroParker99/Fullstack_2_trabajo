@@ -2,6 +2,7 @@ package com.pedido.ms_pedido.controller;
 
 import com.pedido.ms_pedido.model.DetallePedido;
 import com.pedido.ms_pedido.model.Pedido;
+import com.pedido.ms_pedido.security.Permisos;
 import com.pedido.ms_pedido.service.PedidoService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,18 +45,22 @@ public class PedidoController {
     @ApiResponse(responseCode = "404", description = "Pedido no encontrado")
     @GetMapping("/{id}")
     public Pedido buscarPedido(@PathVariable Long id) {
-        return pedidoService.buscarPedido(id);
+        Pedido pedido = pedidoService.buscarPedido(id);
+        Permisos.verificarDueno(pedido.getUsuarioId()); // solo tus propios pedidos
+        return pedido;
     }
 
     @Operation(summary = "Buscar pedidos de un usuario")
     @GetMapping("/usuario/{usuarioId}")
     public List<Pedido> buscarPedidosPorUsuario(@PathVariable Long usuarioId) {
+        Permisos.verificarDueno(usuarioId); // "Mis compras": solo las tuyas
         return pedidoService.buscarPedidosPorUsuario(usuarioId);
     }
 
     @Operation(summary = "Consultar los productos de un pedido")
     @GetMapping("/{id}/detalles")
     public List<DetallePedido> listarDetalles(@PathVariable Long id) {
+        Permisos.verificarDueno(pedidoService.buscarPedido(id).getUsuarioId());
         return pedidoService.listarDetalles(id);
     }
 
@@ -65,6 +70,11 @@ public class PedidoController {
     @PostMapping
     public ResponseEntity<Pedido> crearPedido(
             @Valid @RequestBody CrearPedidoRequest solicitud) {
+
+        // No puedes hacer un pedido a nombre de otra persona
+        if (solicitud.pedido() != null) {
+            Permisos.verificarDueno(solicitud.pedido().getUsuarioId());
+        }
 
         Pedido nuevoPedido = pedidoService.crearPedido(
                 solicitud.pedido(),

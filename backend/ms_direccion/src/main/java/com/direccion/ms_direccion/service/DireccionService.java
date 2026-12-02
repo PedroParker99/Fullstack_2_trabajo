@@ -67,21 +67,15 @@ public class DireccionService {
     @Transactional
     public Direccion crearDireccion(Direccion direccion) {
 
-        if (direccion.getId() == null || direccion.getId() <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El ID de la dirección debe ser válido"
-            );
-        }
-
-        if (direccionRepository.existsById(direccion.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Ya existe una dirección con ese ID"
-            );
-        }
-
         verificarUsuario(direccion.getUsuarioId());
+
+        // Antes React mandaba el ID, y para calcularlo tenía que descargar las
+        // direcciones de TODOS los usuarios. Ahora el ID lo pone el servidor:
+        // el más alto que existe + 1 (si no hay ninguna, parte en 1).
+        Long siguienteId = direccionRepository.findTopByOrderByIdDesc()
+                .map(ultima -> ultima.getId() + 1)
+                .orElse(1L);
+        direccion.setId(siguienteId);
 
         if (!direccionRepository.existsByUsuarioId(direccion.getUsuarioId())) {
             direccion.setPredeterminada(true);

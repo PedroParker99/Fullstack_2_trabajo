@@ -14,4 +14,7 @@ public interface DireccionRepository extends JpaRepository<Direccion, Long> {
 
     boolean existsByUsuarioId(Long usuarioId);
 
+    // La dirección con el ID más alto. La uso para calcular el ID de la siguiente.
+    Optional<Direccion> findTopByOrderByIdDesc();
+
 }

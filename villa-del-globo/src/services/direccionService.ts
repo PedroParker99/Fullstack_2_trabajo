@@ -28,14 +28,11 @@ export const actualizarDireccion = async (direccion: Direccion): Promise<Direcci
 }
 
 // POST http://localhost:8086/api/direcciones
-// ms_direccion exige el id, así que calculamos el siguiente disponible.
+// Antes aquí se descargaban las direcciones de TODOS los usuarios para calcular
+// el siguiente id. Ahora el id lo pone ms_direccion, así que no lo mando.
 export const crearDireccion = async (usuarioId: number, datos: DatosDireccion): Promise<Direccion> => {
-  const todas = await apiDirecciones.get<Direccion[]>('/direcciones')
-  const siguienteId = Math.max(0, ...todas.data.map((d) => d.id)) + 1
-
   const respuesta = await apiDirecciones.post<Direccion>('/direcciones', {
     ...datos,
-    id: siguienteId,
     usuarioId,
     predeterminada: false,
   })

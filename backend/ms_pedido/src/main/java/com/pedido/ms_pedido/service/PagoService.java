@@ -2,6 +2,7 @@ package com.pedido.ms_pedido.service;
 
 import com.pedido.ms_pedido.dto.PagoRequest;
 import com.pedido.ms_pedido.model.Pedido;
+import com.pedido.ms_pedido.security.Permisos;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,9 @@ public class PagoService {
     public Pedido pagar(Long pedidoId, PagoRequest datos) {
 
         Pedido pedido = pedidoService.buscarPedido(pedidoId);
+
+        // Solo el dueño del pedido lo puede pagar
+        Permisos.verificarDueno(pedido.getUsuarioId());
 
         // Solo se puede pagar una vez, y solo si el pedido está esperando el pago
         if (!"PENDIENTE".equals(pedido.getEstado())) {

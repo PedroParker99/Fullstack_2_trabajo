@@ -1,6 +1,7 @@
 package com.direccion.ms_direccion.controller;
 
 import com.direccion.ms_direccion.model.Direccion;
+import com.direccion.ms_direccion.security.Permisos;
 import com.direccion.ms_direccion.service.DireccionService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +34,7 @@ public class DireccionController {
     @Operation(summary = "Listar direcciones de un usuario")
     @GetMapping("/usuario/{usuarioId}")
     public List<Direccion> listarPorUsuario(@PathVariable Long usuarioId) {
+        Permisos.verificarDueno(usuarioId); // solo tus propias direcciones
         return direccionService.listarPorUsuario(usuarioId);
     }
 
@@ -41,12 +43,15 @@ public class DireccionController {
     @ApiResponse(responseCode = "404", description = "Dirección no encontrada")
     @GetMapping("/{id}")
     public Direccion buscarDireccion(@PathVariable Long id) {
-        return direccionService.buscarDireccion(id);
+        Direccion direccion = direccionService.buscarDireccion(id);
+        Permisos.verificarDueno(direccion.getUsuarioId()); // tiene que ser tuya (o ser ms_pedido)
+        return direccion;
     }
 
     @Operation(summary = "Consultar dirección predeterminada de un usuario")
     @GetMapping("/usuario/{usuarioId}/predeterminada")
     public Direccion buscarPredeterminada(@PathVariable Long usuarioId) {
+        Permisos.verificarDueno(usuarioId);
         return direccionService.buscarPredeterminada(usuarioId);
     }
 
@@ -56,6 +61,8 @@ public class DireccionController {
     @PostMapping
     public ResponseEntity<Direccion> crearDireccion(
             @Valid @RequestBody Direccion direccion) {
+
+        Permisos.verificarDueno(direccion.getUsuarioId()); // no puedes crearle direcciones a otro
 
         Direccion nuevaDireccion = direccionService.crearDireccion(direccion);
 
@@ -70,12 +77,17 @@ public class DireccionController {
             @PathVariable Long id,
             @Valid @RequestBody Direccion direccion) {
 
+        // Reviso la dirección que YA está guardada (no la que mandan), para que nadie
+        // edite una dirección ajena. Cambiarle el dueño ya lo impide el service.
+        Permisos.verificarDueno(direccionService.buscarDireccion(id).getUsuarioId());
+
         return direccionService.actualizarDireccion(id, direccion);
     }
 
     @Operation(summary = "Establecer una dirección como predeterminada")
     @PatchMapping("/{id}/predeterminada")
     public Direccion establecerPredeterminada(@PathVariable Long id) {
+        Permisos.verificarDueno(direccionService.buscarDireccion(id).getUsuarioId());
         return direccionService.establecerPredeterminada(id);
     }
 
@@ -85,6 +97,7 @@ public class DireccionController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarDireccion(@PathVariable Long id) {
 
+        Permisos.verificarDueno(direccionService.buscarDireccion(id).getUsuarioId());
         direccionService.eliminarDireccion(id);
 
         return ResponseEntity.noContent().build();

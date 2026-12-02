@@ -1,18 +1,20 @@
 -- =====================================================================
--- Villa del Globo - Datos de prueba para los 4 microservicios
+-- Villa del Globo - Datos de prueba para los 5 microservicios
 -- Orden de uso:
---   1. Crear en phpMyAdmin las bases: db_producto, db_usuario, db_pedido, db_direccion
---   2. Arrancar los 4 microservicios (Hibernate crea las tablas)
+--   1. Crear en phpMyAdmin las bases: db_producto, db_usuario, db_pedido, db_direccion, db_cupon
+--   2. Arrancar los 5 microservicios (Hibernate crea las tablas y columnas)
 --   3. Ejecutar este script en phpMyAdmin (pestaña SQL, sin elegir base)
+--
+-- Contraseña de los 3 usuarios: Clave1234 (se guarda como hash BCrypt)
 -- =====================================================================
 
 -- ---------- ms_usuario ----------
 USE db_usuario;
 
-INSERT INTO usuarios (id, nombre, apellido, correo, telefono, rol) VALUES
-(1, 'Pedro', 'López', 'pedro.cliente@villadelglobo.cl', '912345678', 'CLIENTE'),
-(2, 'Camila', 'Rojas', 'camila.rojas@villadelglobo.cl', '987654321', 'CLIENTE'),
-(3, 'Admin', 'Villa del Globo', 'admin@villadelglobo.cl', '955555555', 'ADMIN');
+INSERT INTO usuarios (id, nombre, apellido, correo, telefono, rol, contrasena) VALUES
+(1, 'Pedro', 'López', 'pedro.cliente@villadelglobo.cl', '912345678', 'CLIENTE', '$2a$10$N6.bFWhSV9yDCJU/NVgAN.2khmFYoKDL/wT1EmrjPZhrFPr8V.8PO'),
+(2, 'Camila', 'Rojas', 'camila.rojas@villadelglobo.cl', '987654321', 'CLIENTE', '$2a$10$N6.bFWhSV9yDCJU/NVgAN.2khmFYoKDL/wT1EmrjPZhrFPr8V.8PO'),
+(3, 'Admin', 'Villa del Globo', 'admin@villadelglobo.cl', '955555555', 'ADMIN', '$2a$10$N6.bFWhSV9yDCJU/NVgAN.2khmFYoKDL/wT1EmrjPZhrFPr8V.8PO');
 
 -- ---------- ms_direccion ----------
 USE db_direccion;
@@ -60,3 +62,13 @@ INSERT INTO inventarios (id, producto_id, cantidad_disponible, stock_minimo) VAL
 (21, 21, 10, 3);
 
 -- ms_pedido (db_pedido) queda vacía: los pedidos se crean desde la tienda.
+
+-- ---------- ms_cupon ----------
+USE db_cupon;
+
+-- descuento = porcentaje (10.00 = 10 %). Los dos últimos sirven para mostrar errores.
+INSERT INTO cupones (id, codigo, descripcion, descuento, fecha_inicio, fecha_vencimiento, limite_usos, usos_actuales, activo) VALUES
+(1, 'BIENVENIDA10', '10% de descuento en tu primera compra', 10.00, '2026-01-01', '2027-12-31', 100, 0, 1),
+(2, 'FIESTA20', '20% de descuento en decoración de cumpleaños', 20.00, '2026-01-01', '2027-12-31', 50, 0, 1),
+(3, 'VENCIDO15', 'Cupón de prueba ya vencido', 15.00, '2025-01-01', '2025-12-31', 100, 0, 1),
+(4, 'AGOTADO5', 'Cupón de prueba sin usos disponibles', 5.00, '2026-01-01', '2027-12-31', 1, 1, 1);

@@ -111,9 +111,9 @@ public class UsuarioService {
         usuario.setApellido(datos.getApellido());
         usuario.setCorreo(datos.getCorreo());
         usuario.setTelefono(datos.getTelefono());
-        // Si no viene rol (por ejemplo, desde "Mi perfil") se deja el que tenía.
-        // OJO: falta que solo el ADMIN pueda cambiar el rol; eso se hace cuando
-        // los microservicios revisen el token (tarea T1 del plan).
+        // Si no viene rol se deja el que tenía. Cuando el que edita NO es admin,
+        // el UsuarioController borra el rol antes de llegar aquí, así que un
+        // cliente nunca se puede cambiar el rol a sí mismo.
         if (datos.getRol() != null && !datos.getRol().isBlank()) {
             usuario.setRol(datos.getRol());
         }

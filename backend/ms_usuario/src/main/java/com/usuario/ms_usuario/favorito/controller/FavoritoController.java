@@ -2,6 +2,7 @@ package com.usuario.ms_usuario.favorito.controller;
 
 import com.usuario.ms_usuario.favorito.model.Favorito;
 import com.usuario.ms_usuario.favorito.service.FavoritoService;
+import com.usuario.ms_usuario.security.Permisos;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -33,6 +34,7 @@ public class FavoritoController {
     @Operation(summary = "Listar favoritos de un usuario")
     @GetMapping("/usuario/{usuarioId}")
     public List<Favorito> listarPorUsuario(@PathVariable Long usuarioId) {
+        Permisos.verificarDueno(usuarioId); // solo tus propios favoritos
         return favoritoService.listarPorUsuario(usuarioId);
     }
 
@@ -41,7 +43,9 @@ public class FavoritoController {
     @ApiResponse(responseCode = "404", description = "Favorito no encontrado")
     @GetMapping("/{id}")
     public Favorito buscarFavorito(@PathVariable Long id) {
-        return favoritoService.buscarFavorito(id);
+        Favorito favorito = favoritoService.buscarFavorito(id);
+        Permisos.verificarDueno(favorito.getUsuarioId()); // tiene que ser tuyo
+        return favorito;
     }
 
     @Operation(summary = "Agregar producto a favoritos")
@@ -51,6 +55,8 @@ public class FavoritoController {
     @PostMapping
     public ResponseEntity<Favorito> agregarFavorito(
             @Valid @RequestBody Favorito favorito) {
+
+        Permisos.verificarDueno(favorito.getUsuarioId()); // no puedes agregarle favoritos a otro
 
         Favorito nuevoFavorito = favoritoService.agregarFavorito(favorito);
 
@@ -63,6 +69,8 @@ public class FavoritoController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarFavorito(@PathVariable Long id) {
 
+        // Primero reviso que el favorito sea tuyo antes de borrarlo
+        Permisos.verificarDueno(favoritoService.buscarFavorito(id).getUsuarioId());
         favoritoService.eliminarFavorito(id);
 
         return ResponseEntity.noContent().build();
@@ -76,6 +84,7 @@ public class FavoritoController {
             @PathVariable Long usuarioId,
             @PathVariable Long productoId) {
 
+        Permisos.verificarDueno(usuarioId); // solo tus propios favoritos
         favoritoService.eliminarPorUsuarioYProducto(usuarioId, productoId);
 
         return ResponseEntity.noContent().build();

@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.util.List;
 import com.usuario.ms_usuario.dto.LoginRequest;
 import com.usuario.ms_usuario.dto.LoginResponse;
+import com.usuario.ms_usuario.security.Permisos;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -37,6 +38,7 @@ public class UsuarioController {
     @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
     @GetMapping("/{id}")
     public Usuario buscarUsuario(@PathVariable Long id) {
+        Permisos.verificarDueno(id); // un cliente solo puede ver su propia cuenta
         return usuarioService.buscarUsuario(id);
     }
 
@@ -66,6 +68,15 @@ public class UsuarioController {
     public Usuario actualizarUsuario(
             @PathVariable Long id,
             @Valid @RequestBody Usuario usuario) {
+
+        Permisos.verificarDueno(id); // un cliente solo puede editar su propia cuenta
+
+        // Solo el ADMIN puede cambiar roles. Si lo intenta un cliente, borro el rol
+        // que mandó y el service deja el que ya tenía (así nadie se sube a ADMIN solo).
+        if (!Permisos.esAdmin()) {
+            usuario.setRol(null);
+        }
+
         return usuarioService.actualizarUsuario(id, usuario);
     }
 

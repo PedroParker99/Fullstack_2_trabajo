@@ -3,7 +3,10 @@ import { Link } from 'react-router'
 import { useCarrito } from '../hooks/useCarrito'
 import { useDatosApi } from '../hooks/useDatosApi'
 import { useSesion } from '../hooks/useSesion'
+import CampoCupon from '../components/checkout/CampoCupon'
+import type { Cupon } from '../models/Cupon'
 import type { Pedido } from '../models/Pedido'
+import { calcularDescuento } from '../services/cuponService'
 import { obtenerDireccionesUsuario } from '../services/direccionService'
 import { crearPedido } from '../services/pedidoService'
 import { obtenerMensajeError } from '../utils/errores'
@@ -27,6 +30,11 @@ function Checkout() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pedidoCreado, setPedidoCreado] = useState<Pedido | null>(null)
+  const [cupon, setCupon] = useState<Cupon | null>(null)
+
+  // Valores derivados: se recalculan solos si cambia el carrito o el cupón.
+  const descuento = cupon ? calcularDescuento(total, cupon.descuento) : 0
+  const totalConDescuento = total - descuento
 
   // Si el usuario aún no elige, se usa la dirección predeterminada (o la primera).
   const predeterminada = direcciones.datos.find((d) => d.predeterminada) ?? direcciones.datos[0]
@@ -39,7 +47,8 @@ function Checkout() {
     setError(null)
 
     try {
-      const pedido = await crearPedido(usuarioId, direccionId, items)
+      // El cupón se envía con el pedido: ms_pedido lo vuelve a validar y calcula el monto final.
+      const pedido = await crearPedido(usuarioId, direccionId, items, cupon?.codigo)
       setPedidoCreado(pedido)
       vaciar()
     } catch (e) {
@@ -56,6 +65,11 @@ function Checkout() {
         <div className="bg-white rounded-4 shadow-sm p-5 text-center">
           <i className="bi bi-check-circle-fill text-success display-4"></i>
           <h1 className="fw-bold mt-3">¡Pedido #{pedidoCreado.id} confirmado! 🎈</h1>
+          {!!pedidoCreado.descuento && (
+            <p className="text-success mb-1">
+              Descuento {pedidoCreado.codigoCupon}: −{formatearPrecio(pedidoCreado.descuento)}
+            </p>
+          )}
           <p className="text-muted mb-1">Total: {formatearPrecio(pedidoCreado.total)}</p>
           <p className="text-muted">Se enviará a: {pedidoCreado.direccionEntrega}</p>
           <Link to="/coleccion" className="btn btn-rosa mt-3">
@@ -174,9 +188,23 @@ function Checkout() {
                 ))}
               </ul>
 
-              <div className="d-flex justify-content-between border-top pt-3">
-                <span className="fw-semibold">Total</span>
-                <strong className="fs-5">{formatearPrecio(total)}</strong>
+              <CampoCupon cupon={cupon} onAplicar={setCupon} onQuitar={() => setCupon(null)} />
+
+              <div className="border-top pt-3">
+                <div className="d-flex justify-content-between small">
+                  <span>Subtotal</span>
+                  <span>{formatearPrecio(total)}</span>
+                </div>
+                {cupon && (
+                  <div className="d-flex justify-content-between small text-success">
+                    <span>Descuento ({cupon.codigo})</span>
+                    <span>−{formatearPrecio(descuento)}</span>
+                  </div>
+                )}
+                <div className="d-flex justify-content-between mt-2">
+                  <span className="fw-semibold">Total</span>
+                  <strong className="fs-5">{formatearPrecio(totalConDescuento)}</strong>
+                </div>
               </div>
 
               {error && (

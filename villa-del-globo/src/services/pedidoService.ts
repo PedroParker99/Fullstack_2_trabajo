@@ -17,13 +17,16 @@ export const obtenerPedidosUsuario = async (usuarioId: number): Promise<Pedido[]
 
 // POST http://localhost:8083/api/pedidos
 // Convierte el carrito al formato que espera ms_pedido.
+// Si viene un código de cupón, ms_pedido lo valida en ms_cupon,
+// aplica el descuento y descuenta un uso del cupón.
 export const crearPedido = async (
   usuarioId: number,
   direccionId: number,
-  items: ItemCarrito[]
+  items: ItemCarrito[],
+  codigoCupon?: string
 ): Promise<Pedido> => {
   const solicitud = {
-    pedido: { usuarioId, direccionId },
+    pedido: { usuarioId, direccionId, codigoCupon: codigoCupon ?? null },
     detalles: items.map((item) => ({
       productoId: item.producto.id,
       cantidad: item.cantidad,

@@ -7,4 +7,8 @@ export interface Pedido {
   estado: string
   total: number
   direccionEntrega: string
+  // Cupón (opcionales: los pedidos antiguos no los traen)
+  subtotal?: number // total antes del descuento
+  descuento?: number // monto descontado en pesos
+  codigoCupon?: string | null
 }

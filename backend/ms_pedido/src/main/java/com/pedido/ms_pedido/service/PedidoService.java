@@ -4,6 +4,7 @@ import com.pedido.ms_pedido.model.DetallePedido;
 import com.pedido.ms_pedido.model.Pedido;
 import com.pedido.ms_pedido.repository.DetallePedidoRepository;
 import com.pedido.ms_pedido.repository.PedidoRepository;
+import com.pedido.ms_pedido.security.TokenServicioInterceptor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,17 +32,35 @@ public class PedidoService {
     private final DetallePedidoRepository detallePedidoRepository;
     private final TransactionTemplate transactionTemplate;
 
-    private final RestClient usuarioClient = RestClient.create("http://localhost:8087");
-    private final RestClient productoClient = RestClient.create("http://localhost:8081");
-    private final RestClient direccionClient = RestClient.create("http://localhost:8086");
-    private final RestClient cuponClient = RestClient.create("http://localhost:8088");
+    // Clientes para hablar con los otros microservicios.
+    // Antes se creaban con RestClient.create(url); ahora se arman en el constructor
+    // para agregarles el TokenServicioInterceptor, que le pone un token de servicio
+    // a cada llamada (los otros servicios ahora piden token).
+    private final RestClient usuarioClient;
+    private final RestClient productoClient;
+    private final RestClient direccionClient;
+    private final RestClient cuponClient;
 
     public PedidoService(PedidoRepository pedidoRepository,
                          DetallePedidoRepository detallePedidoRepository,
-                         PlatformTransactionManager transactionManager) {
+                         PlatformTransactionManager transactionManager,
+                         TokenServicioInterceptor tokenServicio) {
         this.pedidoRepository = pedidoRepository;
         this.detallePedidoRepository = detallePedidoRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+
+        this.usuarioClient = crearCliente("http://localhost:8087", tokenServicio);
+        this.productoClient = crearCliente("http://localhost:8081", tokenServicio);
+        this.direccionClient = crearCliente("http://localhost:8086", tokenServicio);
+        this.cuponClient = crearCliente("http://localhost:8088", tokenServicio);
+    }
+
+    // Arma un cliente que siempre manda el token de servicio
+    private static RestClient crearCliente(String url, TokenServicioInterceptor tokenServicio) {
+        return RestClient.builder()
+                .baseUrl(url)
+                .requestInterceptor(tokenServicio)
+                .build();
     }
 
     private record ProductoResponse(Long id, String nombre, Integer precio, Integer stock) {}

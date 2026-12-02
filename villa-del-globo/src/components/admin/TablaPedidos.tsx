@@ -1,18 +1,11 @@
 import type { Pedido } from '../../models/Pedido'
 import type { Usuario } from '../../models/Usuario'
 import { formatearPrecio } from '../../utils/formato'
+import { colorEstadoPedido } from '../../utils/estadoPedido'
 
 interface TablaPedidosProps {
   pedidos: Pedido[]
   usuarios: Usuario[]
-}
-
-// Color del badge según el estado del pedido (igual que adminPedidos.html).
-const colorEstado: Record<string, string> = {
-  PENDIENTE: 'bg-warning text-dark',
-  ENVIADO: 'bg-info text-dark',
-  COMPLETADO: 'bg-success',
-  CANCELADO: 'bg-danger',
 }
 
 function TablaPedidos({ pedidos, usuarios }: TablaPedidosProps) {
@@ -44,7 +37,7 @@ function TablaPedidos({ pedidos, usuarios }: TablaPedidosProps) {
               <td className="small">{p.direccionEntrega}</td>
               <td>{formatearPrecio(p.total)}</td>
               <td>
-                <span className={`badge ${colorEstado[p.estado] ?? 'bg-secondary'}`}>
+                <span className={`badge ${colorEstadoPedido(p.estado)}`}>
                   {p.estado}
                 </span>
               </td>

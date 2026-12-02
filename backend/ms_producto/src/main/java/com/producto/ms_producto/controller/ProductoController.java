@@ -15,7 +15,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
 @RequestMapping("/api/productos")
-@CrossOrigin(origins = "*")
+// (Saqué el @CrossOrigin("*") que había aquí: ahora el CORS lo maneja CorsConfig,
+//  y "*" dejaba que CUALQUIER página llamara a la API.)
 public class ProductoController {
 
     private final ProductoService productoService;

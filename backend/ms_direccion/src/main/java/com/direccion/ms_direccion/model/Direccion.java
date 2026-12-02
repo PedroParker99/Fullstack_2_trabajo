@@ -15,8 +15,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Direccion {
 
+    // El ID ahora lo pone el servidor al crear la dirección (antes lo mandaba React).
+    // Por eso ya no es obligatorio en el JSON; @Positive solo revisa si viene uno.
     @Id
-    @NotNull(message = "El ID de la dirección es obligatorio")
     @Positive(message = "El ID de la dirección debe ser positivo")
     private Long id;
 

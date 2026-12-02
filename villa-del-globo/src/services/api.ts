@@ -23,6 +23,11 @@ export const apiDirecciones = axios.create({
   timeout: 5000,
 })
 
+export const apiCupones = axios.create({
+  baseURL: 'http://localhost:8088/api',
+  timeout: 5000,
+})
+
 // Interceptores: código que Axios ejecuta en TODAS las peticiones de un cliente,
 // así no hay que repetirlo en cada servicio.
 const agregarInterceptores = (cliente: AxiosInstance) => {
@@ -53,4 +58,4 @@ const agregarInterceptores = (cliente: AxiosInstance) => {
   )
 }
 
-;[apiProductos, apiUsuarios, apiPedidos, apiDirecciones].forEach(agregarInterceptores)
+;[apiProductos, apiUsuarios, apiPedidos, apiDirecciones, apiCupones].forEach(agregarInterceptores)

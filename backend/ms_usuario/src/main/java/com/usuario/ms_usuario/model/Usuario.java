@@ -3,7 +3,6 @@ package com.usuario.ms_usuario.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
@@ -19,8 +18,9 @@ import jakarta.validation.constraints.Size;
 @AllArgsConstructor
 public class Usuario {
 
+    // El ID ahora lo pone el servidor al registrar (antes lo mandaba React).
+    // Por eso ya no es obligatorio en el JSON; @Positive solo revisa si viene uno.
     @Id
-    @NotNull(message = "El ID del usuario es obligatorio")
     @Positive(message = "El ID debe ser mayor que cero")
     private Long id;
 
@@ -39,7 +39,7 @@ public class Usuario {
     @Pattern(regexp = "^[0-9]{9}$", message = "El teléfono debe contener exactamente 9 dígitos")
     private String telefono;
 
-    @NotBlank(message = "El rol es obligatorio")
+    // El rol tampoco se pide al registrarse: el servidor siempre pone CLIENTE.
     private String rol;
     // WRITE_ONLY: se puede ENVIAR en el JSON (registro), pero la API
     // nunca la DEVUELVE en las respuestas (GET, login, etc.).

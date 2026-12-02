@@ -3,9 +3,14 @@ import { Link } from 'react-router'
 import { useCarrito } from '../hooks/useCarrito'
 import { useDatosApi } from '../hooks/useDatosApi'
 import { useSesion } from '../hooks/useSesion'
+import CampoCupon from '../components/checkout/CampoCupon'
+import FormularioPago from '../components/checkout/FormularioPago'
+import type { Cupon } from '../models/Cupon'
 import type { Pedido } from '../models/Pedido'
+import { calcularDescuento } from '../services/cuponService'
 import { obtenerDireccionesUsuario } from '../services/direccionService'
-import { crearPedido } from '../services/pedidoService'
+import { crearPedido, pagarPedido } from '../services/pedidoService'
+import type { DatosPago } from '../services/pedidoService'
 import { obtenerMensajeError } from '../utils/errores'
 import { formatearPrecio } from '../utils/formato'
 import { textoUbicacion } from '../services/ubicacionService'
@@ -26,7 +31,17 @@ function Checkout() {
   const [direccionElegida, setDireccionElegida] = useState<number | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [cupon, setCupon] = useState<Cupon | null>(null)
+
+  // La compra ahora tiene 2 pasos:
+  // 1) se crea el pedido (queda PENDIENTE, esperando el pago)
+  // 2) se paga: el backend lo deja CONFIRMADO (aprobado) o CANCELADO (rechazado)
   const [pedidoCreado, setPedidoCreado] = useState<Pedido | null>(null)
+  const [pedidoPagado, setPedidoPagado] = useState<Pedido | null>(null)
+
+  // Valores derivados: se recalculan solos si cambia el carrito o el cupón.
+  const descuento = cupon ? calcularDescuento(total, cupon.descuento) : 0
+  const totalConDescuento = total - descuento
 
   // Si el usuario aún no elige, se usa la dirección predeterminada (o la primera).
   const predeterminada = direcciones.datos.find((d) => d.predeterminada) ?? direcciones.datos[0]
@@ -39,9 +54,10 @@ function Checkout() {
     setError(null)
 
     try {
-      const pedido = await crearPedido(usuarioId, direccionId, items)
+      // El cupón se envía con el pedido: ms_pedido lo vuelve a validar y calcula el monto final.
+      const pedido = await crearPedido(usuarioId, direccionId, items, cupon?.codigo)
+      // Todavía NO vacío el carrito: primero hay que ver si el pago se aprueba
       setPedidoCreado(pedido)
-      vaciar()
     } catch (e) {
       setError(obtenerMensajeError(e))
     } finally {
@@ -49,20 +65,83 @@ function Checkout() {
     }
   }
 
-  // 1) Pedido confirmado
-  if (pedidoCreado) {
+  const pagar = async (datos: DatosPago) => {
+    if (!pedidoCreado) return
+
+    setEnviando(true)
+    setError(null)
+
+    try {
+      const resultado = await pagarPedido(pedidoCreado.id, datos)
+      setPedidoPagado(resultado)
+      // Solo si el pago se aprobó se vacía el carrito
+      if (resultado.estado === 'CONFIRMADO') vaciar()
+    } catch (e) {
+      setError(obtenerMensajeError(e))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  // Si el pago se rechazó, vuelvo al resumen para intentar otra vez
+  // (el carrito sigue igual porque no lo vacié)
+  const intentarDeNuevo = () => {
+    setPedidoCreado(null)
+    setPedidoPagado(null)
+    setError(null)
+  }
+
+  // 1a) Pago aprobado: comprobante
+  if (pedidoPagado?.estado === 'CONFIRMADO') {
     return (
       <main className="container py-5">
         <div className="bg-white rounded-4 shadow-sm p-5 text-center">
           <i className="bi bi-check-circle-fill text-success display-4"></i>
-          <h1 className="fw-bold mt-3">¡Pedido #{pedidoCreado.id} confirmado! 🎈</h1>
-          <p className="text-muted mb-1">Total: {formatearPrecio(pedidoCreado.total)}</p>
-          <p className="text-muted">Se enviará a: {pedidoCreado.direccionEntrega}</p>
-          <Link to="/coleccion" className="btn btn-rosa mt-3">
-            Seguir comprando
-          </Link>
+          <h1 className="fw-bold mt-3">¡Pago aprobado! Pedido #{pedidoPagado.id} confirmado 🎈</h1>
+          {!!pedidoPagado.descuento && (
+            <p className="text-success mb-1">
+              Descuento {pedidoPagado.codigoCupon}: −{formatearPrecio(pedidoPagado.descuento)}
+            </p>
+          )}
+          <p className="text-muted mb-1">Total pagado: {formatearPrecio(pedidoPagado.total)}</p>
+          <p className="text-muted">Se enviará a: {pedidoPagado.direccionEntrega}</p>
+          <div className="d-flex flex-column flex-sm-row justify-content-center gap-3 mt-3">
+            <Link to="/perfil" className="btn btn-outline-secondary">
+              Ver mis compras
+            </Link>
+            <Link to="/coleccion" className="btn btn-rosa">
+              Seguir comprando
+            </Link>
+          </div>
         </div>
       </main>
+    )
+  }
+
+  // 1b) Pago rechazado: el pedido quedó cancelado
+  if (pedidoPagado?.estado === 'CANCELADO') {
+    return (
+      <main className="container py-5">
+        <div className="bg-white rounded-4 shadow-sm p-5 text-center">
+          <i className="bi bi-x-circle-fill text-danger display-4"></i>
+          <h1 className="fw-bold mt-3">Pago rechazado</h1>
+          <p className="text-muted">
+            El banco rechazó la tarjeta, así que el pedido #{pedidoPagado.id} quedó anulado.
+            <br />
+            No se hizo ningún cobro y tu carrito sigue guardado.
+          </p>
+          <button type="button" className="btn btn-rosa mt-2" onClick={intentarDeNuevo}>
+            Intentar de nuevo
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  // 1c) Pedido creado, falta pagar
+  if (pedidoCreado) {
+    return (
+      <FormularioPago pedido={pedidoCreado} procesando={enviando} error={error} onPagar={pagar} />
     )
   }
 
@@ -174,9 +253,23 @@ function Checkout() {
                 ))}
               </ul>
 
-              <div className="d-flex justify-content-between border-top pt-3">
-                <span className="fw-semibold">Total</span>
-                <strong className="fs-5">{formatearPrecio(total)}</strong>
+              <CampoCupon cupon={cupon} onAplicar={setCupon} onQuitar={() => setCupon(null)} />
+
+              <div className="border-top pt-3">
+                <div className="d-flex justify-content-between small">
+                  <span>Subtotal</span>
+                  <span>{formatearPrecio(total)}</span>
+                </div>
+                {cupon && (
+                  <div className="d-flex justify-content-between small text-success">
+                    <span>Descuento ({cupon.codigo})</span>
+                    <span>−{formatearPrecio(descuento)}</span>
+                  </div>
+                )}
+                <div className="d-flex justify-content-between mt-2">
+                  <span className="fw-semibold">Total</span>
+                  <strong className="fs-5">{formatearPrecio(totalConDescuento)}</strong>
+                </div>
               </div>
 
               {error && (
@@ -192,7 +285,7 @@ function Checkout() {
                 disabled={direccionId === null || enviando}
                 onClick={confirmarPedido}
               >
-                {enviando ? 'Procesando...' : 'Confirmar pedido'}
+                {enviando ? 'Creando pedido...' : 'Continuar al pago'}
               </button>
             </div>
           </section>

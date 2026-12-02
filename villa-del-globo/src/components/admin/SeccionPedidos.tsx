@@ -7,15 +7,7 @@ import { obtenerProductosBackend } from '../../services/productoApiService'
 import { obtenerUsuarios } from '../../services/usuarioService'
 import { obtenerMensajeError } from '../../utils/errores'
 import { formatearPrecio } from '../../utils/formato'
-
-const colorEstado: Record<string, string> = {
-  PENDIENTE: 'bg-warning text-dark',
-  CONFIRMADO: 'bg-primary',
-  EN_PREPARACION: 'bg-primary',
-  ENVIADO: 'bg-info text-dark',
-  ENTREGADO: 'bg-success',
-  CANCELADO: 'bg-danger',
-}
+import { colorEstadoPedido } from '../../utils/estadoPedido'
 
 // Sección "Pedidos" del admin (como adminPedidos.html):
 // ver detalle, marcar como enviado / entregado y cancelar.
@@ -102,7 +94,7 @@ function SeccionPedidos() {
                         <td>{new Date(p.fechaPedido).toLocaleString('es-CL')}</td>
                         <td>{formatearPrecio(p.total)}</td>
                         <td>
-                          <span className={`badge ${colorEstado[p.estado] ?? 'bg-secondary'}`}>{p.estado}</span>
+                          <span className={`badge ${colorEstadoPedido(p.estado)}`}>{p.estado}</span>
                         </td>
                         <td className="text-end">
                           <div className="dropdown">

@@ -48,6 +48,13 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- Spring Security completo: ahora sí revisa el token y los roles
+             en cada petición (las reglas están en config/SeguridadConfig.java). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
         <!-- JJWT: crear y validar tokens JWT.
              api = las clases que usamos en el código;
              impl y gson = la implementación, solo se necesitan al ejecutar. -->

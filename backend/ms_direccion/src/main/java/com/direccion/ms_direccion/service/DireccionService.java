@@ -2,6 +2,7 @@ package com.direccion.ms_direccion.service;
 
 import com.direccion.ms_direccion.model.Direccion;
 import com.direccion.ms_direccion.repository.DireccionRepository;
+import com.direccion.ms_direccion.security.TokenServicioInterceptor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,11 +19,24 @@ public class DireccionService {
 
     private final DireccionRepository direccionRepository;
 
-    private final RestClient pedidoClient = RestClient.create("http://localhost:8083");
-    private final RestClient usuarioClient = RestClient.create("http://localhost:8087");
+    // Clientes para hablar con ms_pedido y ms_usuario.
+    // Se arman en el constructor para agregarles el TokenServicioInterceptor,
+    // que le pone un token de servicio a cada llamada (los otros servicios piden token).
+    private final RestClient pedidoClient;
+    private final RestClient usuarioClient;
 
-    public DireccionService(DireccionRepository direccionRepository) {
+    public DireccionService(DireccionRepository direccionRepository,
+                            TokenServicioInterceptor tokenServicio) {
         this.direccionRepository = direccionRepository;
+
+        this.pedidoClient = RestClient.builder()
+                .baseUrl("http://localhost:8083")
+                .requestInterceptor(tokenServicio)
+                .build();
+        this.usuarioClient = RestClient.builder()
+                .baseUrl("http://localhost:8087")
+                .requestInterceptor(tokenServicio)
+                .build();
     }
 
     public List<Direccion> listarDirecciones() {
@@ -53,21 +67,15 @@ public class DireccionService {
     @Transactional
     public Direccion crearDireccion(Direccion direccion) {
 
-        if (direccion.getId() == null || direccion.getId() <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El ID de la dirección debe ser válido"
-            );
-        }
-
-        if (direccionRepository.existsById(direccion.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Ya existe una dirección con ese ID"
-            );
-        }
-
         verificarUsuario(direccion.getUsuarioId());
+
+        // Antes React mandaba el ID, y para calcularlo tenía que descargar las
+        // direcciones de TODOS los usuarios. Ahora el ID lo pone el servidor:
+        // el más alto que existe + 1 (si no hay ninguna, parte en 1).
+        Long siguienteId = direccionRepository.findTopByOrderByIdDesc()
+                .map(ultima -> ultima.getId() + 1)
+                .orElse(1L);
+        direccion.setId(siguienteId);
 
         if (!direccionRepository.existsByUsuarioId(direccion.getUsuarioId())) {
             direccion.setPredeterminada(true);

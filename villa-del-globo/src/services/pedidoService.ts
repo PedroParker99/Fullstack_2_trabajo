@@ -17,13 +17,16 @@ export const obtenerPedidosUsuario = async (usuarioId: number): Promise<Pedido[]
 
 // POST http://localhost:8083/api/pedidos
 // Convierte el carrito al formato que espera ms_pedido.
+// Si viene un código de cupón, ms_pedido lo valida en ms_cupon,
+// aplica el descuento y descuenta un uso del cupón.
 export const crearPedido = async (
   usuarioId: number,
   direccionId: number,
-  items: ItemCarrito[]
+  items: ItemCarrito[],
+  codigoCupon?: string
 ): Promise<Pedido> => {
   const solicitud = {
-    pedido: { usuarioId, direccionId },
+    pedido: { usuarioId, direccionId, codigoCupon: codigoCupon ?? null },
     detalles: items.map((item) => ({
       productoId: item.producto.id,
       cantidad: item.cantidad,
@@ -31,6 +34,21 @@ export const crearPedido = async (
   }
 
   const respuesta = await apiPedidos.post<Pedido>('/pedidos', solicitud)
+  return respuesta.data
+}
+
+// Lo que se manda al pagar. Solo el titular y los últimos 4 dígitos,
+// nunca la tarjeta completa (así lo hacen las tiendas de verdad).
+export interface DatosPago {
+  titular: string
+  ultimos4: string
+}
+
+// POST http://localhost:8083/api/pedidos/{id}/pago
+// Pago simulado: ms_pedido responde el pedido con estado CONFIRMADO (aprobado)
+// o CANCELADO (rechazado; en ese caso el stock y el cupón se devuelven solos).
+export const pagarPedido = async (pedidoId: number, datos: DatosPago): Promise<Pedido> => {
+  const respuesta = await apiPedidos.post<Pedido>(`/pedidos/${pedidoId}/pago`, datos)
   return respuesta.data
 }
 

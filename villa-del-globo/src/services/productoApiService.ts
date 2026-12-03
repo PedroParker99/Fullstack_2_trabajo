@@ -54,3 +54,28 @@ export const actualizarInventario = async (inventario: Inventario): Promise<Inve
   const respuesta = await apiProductos.put<Inventario>(`/inventarios/${inventario.id}`, inventario)
   return respuesta.data
 }
+
+// Datos que escribe el admin al crear un producto (el id lo pone ms_producto)
+export type NuevoProducto = Omit<ProductoApi, 'id'>
+
+// POST /api/productos   (solo ADMIN)
+export const crearProductoApi = async (datos: NuevoProducto): Promise<ProductoApi> => {
+  const respuesta = await apiProductos.post<ProductoApi>('/productos', datos)
+  return respuesta.data
+}
+
+// POST /api/inventarios   (solo ADMIN)
+// Cada producto necesita su registro de inventario para poder venderse
+// (de ahí se descuenta el stock cuando alguien compra).
+export const crearInventario = async (
+  productoId: number,
+  cantidadDisponible: number,
+  stockMinimo: number
+): Promise<Inventario> => {
+  const respuesta = await apiProductos.post<Inventario>('/inventarios', {
+    productoId,
+    cantidadDisponible,
+    stockMinimo,
+  })
+  return respuesta.data
+}

@@ -4,9 +4,14 @@ import type { ProductoApi } from '../../models/ProductoApi'
 import {
   actualizarInventario,
   actualizarProductoApi,
+  crearInventario,
+  crearProductoApi,
   obtenerInventarios,
   obtenerProductosBackend,
 } from '../../services/productoApiService'
+import type { NuevoProducto } from '../../services/productoApiService'
+import EncabezadoSeccion from './EncabezadoSeccion'
+import FormularioProducto from './FormularioProducto'
 import { obtenerMensajeError } from '../../utils/errores'
 import { formatearPrecio } from '../../utils/formato'
 
@@ -29,6 +34,28 @@ function SeccionProductos() {
   const [edicion, setEdicion] = useState<Edicion | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null)
+  const [formularioAbierto, setFormularioAbierto] = useState(false)
+
+  // Temáticas que ya existen, sin repetir, para sugerirlas en el formulario
+  const tematicas = [...new Set(productos.datos.map((p) => p.tematica).filter((t): t is string => !!t))]
+
+  // Crear un producto son 2 pasos: el producto y su inventario (de donde se descuenta el stock)
+  const crear = async (datos: NuevoProducto) => {
+    setGuardando(true)
+    setMensaje(null)
+    try {
+      const nuevo = await crearProductoApi(datos)
+      await crearInventario(nuevo.id, datos.stock, 3) // aviso de stock crítico con 3 o menos
+      setMensaje({ tipo: 'success', texto: `"${nuevo.nombre}" se agregó al catálogo.` })
+      setFormularioAbierto(false)
+      productos.recargar()
+      inventarios.recargar()
+    } catch (e) {
+      setMensaje({ tipo: 'danger', texto: obtenerMensajeError(e) })
+    } finally {
+      setGuardando(false)
+    }
+  }
 
   const stockDe = (productoId: number) =>
     inventarios.datos.find((i) => i.productoId === productoId)?.cantidadDisponible ?? 0
@@ -69,8 +96,17 @@ function SeccionProductos() {
 
   return (
     <>
-      <h1 className="fw-bold mb-1">Productos</h1>
-      <p className="text-muted mb-4">Catálogo e inventario de ms_producto (puerto 8081).</p>
+      <EncabezadoSeccion
+        titulo="Productos"
+        descripcion="Catálogo e inventario de ms_producto (puerto 8081)."
+        textoBoton="Nuevo producto"
+        formularioAbierto={formularioAbierto}
+        onAlternar={() => setFormularioAbierto((abierto) => !abierto)}
+      />
+
+      {formularioAbierto && (
+        <FormularioProducto tematicas={tematicas} guardando={guardando} onGuardar={crear} />
+      )}
 
       {mensaje && <div className={`alert alert-${mensaje.tipo}`}>{mensaje.texto}</div>}
       {error && <div className="alert alert-danger">{error}</div>}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import Dashboard from '../components/admin/Dashboard'
 import SeccionClientes from '../components/admin/SeccionClientes'
+import SeccionDescuentos from '../components/admin/SeccionDescuentos'
 import SeccionPedidos from '../components/admin/SeccionPedidos'
 import SeccionProductos from '../components/admin/SeccionProductos'
 import SidebarAdmin from '../components/admin/SidebarAdmin'
@@ -33,6 +34,8 @@ function AdminPanel() {
           <SeccionClientes />
         ) : activo === 'pedidos' ? (
           <SeccionPedidos />
+        ) : activo === 'descuentos' ? (
+          <SeccionDescuentos />
         ) : (
           <>
             <h1 className="fw-bold">{activo}</h1>

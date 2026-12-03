@@ -2,12 +2,15 @@ import { Fragment, useState } from 'react'
 import { useDatosApi } from '../../hooks/useDatosApi'
 import type { DetallePedido } from '../../models/DetallePedido'
 import type { Pedido } from '../../models/Pedido'
-import { cambiarEstadoPedido, obtenerDetallesPedido, obtenerPedidos } from '../../services/pedidoService'
+import { cambiarEstadoPedido, crearPedido, obtenerDetallesPedido, obtenerPedidos } from '../../services/pedidoService'
 import { obtenerProductosBackend } from '../../services/productoApiService'
 import { obtenerUsuarios } from '../../services/usuarioService'
 import { obtenerMensajeError } from '../../utils/errores'
 import { formatearPrecio } from '../../utils/formato'
 import { colorEstadoPedido } from '../../utils/estadoPedido'
+import EncabezadoSeccion from './EncabezadoSeccion'
+import FormularioPedido from './FormularioPedido'
+import type { DatosPedidoManual } from './FormularioPedido'
 
 // Sección "Pedidos" del admin (como adminPedidos.html):
 // ver detalle, marcar como enviado / entregado y cancelar.
@@ -19,6 +22,30 @@ function SeccionPedidos() {
   const [abierto, setAbierto] = useState<number | null>(null)
   const [detalles, setDetalles] = useState<DetallePedido[]>([])
   const [mensaje, setMensaje] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null)
+  const [formularioAbierto, setFormularioAbierto] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+
+  // Crea el pedido igual que el checkout (ms_pedido descuenta el stock y aplica el cupón).
+  // Si el admin marcó "ya pagó", después lo paso a CONFIRMADO.
+  const crear = async (datos: DatosPedidoManual) => {
+    setGuardando(true)
+    setMensaje(null)
+    try {
+      const pedido = await crearPedido(datos.usuarioId, datos.direccionId, datos.items, datos.codigoCupon)
+      if (datos.pagado) await cambiarEstadoPedido(pedido.id, 'CONFIRMADO')
+      setMensaje({
+        tipo: 'success',
+        texto: `Pedido #${pedido.id} creado para ${nombreCliente(datos.usuarioId)} por ${formatearPrecio(pedido.total)}.`,
+      })
+      setFormularioAbierto(false)
+      pedidos.recargar()
+      productos.recargar() // el stock cambió
+    } catch (e) {
+      setMensaje({ tipo: 'danger', texto: obtenerMensajeError(e) })
+    } finally {
+      setGuardando(false)
+    }
+  }
 
   const nombreCliente = (usuarioId: number) => {
     const u = usuarios.datos.find((x) => x.id === usuarioId)
@@ -57,10 +84,22 @@ function SeccionPedidos() {
 
   return (
     <>
-      <h1 className="fw-bold mb-1">Pedidos</h1>
-      <p className="text-muted mb-4">
-        Pedidos de ms_pedido (puerto 8083), con los clientes de ms_usuario.
-      </p>
+      <EncabezadoSeccion
+        titulo="Pedidos"
+        descripcion="Pedidos de ms_pedido (puerto 8083), con los clientes de ms_usuario."
+        textoBoton="Nuevo pedido"
+        formularioAbierto={formularioAbierto}
+        onAlternar={() => setFormularioAbierto((abierto) => !abierto)}
+      />
+
+      {formularioAbierto && (
+        <FormularioPedido
+          clientes={usuarios.datos.filter((u) => u.rol === 'CLIENTE')}
+          productos={productos.datos}
+          guardando={guardando}
+          onGuardar={crear}
+        />
+      )}
 
       {mensaje && <div className={`alert alert-${mensaje.tipo}`}>{mensaje.texto}</div>}
       {error && <div className="alert alert-danger">{error}</div>}
@@ -113,6 +152,13 @@ function SeccionPedidos() {
                                   {abierto === p.id ? 'Ocultar detalle' : 'Ver detalle'}
                                 </button>
                               </li>
+                              {p.estado === 'PENDIENTE' && (
+                                <li>
+                                  <button className="dropdown-item" type="button" onClick={() => cambiarEstado(p, 'CONFIRMADO')}>
+                                    <i className="bi bi-cash-coin me-2"></i>Marcar como pagado
+                                  </button>
+                                </li>
+                              )}
                               {puedeEnviar && (
                                 <li>
                                   <button className="dropdown-item" type="button" onClick={() => cambiarEstado(p, 'ENVIADO')}>

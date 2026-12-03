@@ -38,19 +38,12 @@ public class ProductoService {
 
     public Producto guardarProducto(Producto producto) {
 
-        if (producto.getId() == null || producto.getId() <= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Debe ingresar un ID de producto mayor que cero"
-            );
-        }
-
-        if (productoRepository.existsById(producto.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Ya existe un producto con ID: " + producto.getId()
-            );
-        }
+        // Antes había que mandar el ID a mano. Ahora lo pone el servidor
+        // (el más alto que existe + 1), igual que en usuarios y direcciones.
+        Long siguienteId = productoRepository.findTopByOrderByIdDesc()
+                .map(ultimo -> ultimo.getId() + 1)
+                .orElse(1L);
+        producto.setId(siguienteId);
 
         return productoRepository.save(producto);
     }

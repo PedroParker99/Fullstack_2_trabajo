@@ -24,5 +24,8 @@ public interface InventarioRepository extends JpaRepository<Inventario, Long> {
 
     boolean existsByProductoId(Long productoId);
 
+    // El inventario con el ID más alto. Lo uso para calcular el ID del siguiente.
+    Optional<Inventario> findTopByOrderByIdDesc();
+
     List<Inventario> findByCantidadDisponibleLessThanEqual(Integer cantidad);
 }

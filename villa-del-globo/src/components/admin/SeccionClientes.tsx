@@ -3,10 +3,13 @@ import { useDatosApi } from '../../hooks/useDatosApi'
 import type { Pedido } from '../../models/Pedido'
 import type { Usuario } from '../../models/Usuario'
 import { obtenerPedidosUsuario } from '../../services/pedidoService'
-import { actualizarUsuario, obtenerUsuarios } from '../../services/usuarioService'
+import { actualizarUsuario, crearUsuario, obtenerUsuarios } from '../../services/usuarioService'
+import type { NuevoUsuario } from '../../services/usuarioService'
 import { obtenerMensajeError } from '../../utils/errores'
 import { formatearPrecio } from '../../utils/formato'
 import FormularioDatos from '../perfil/FormularioDatos'
+import EncabezadoSeccion from './EncabezadoSeccion'
+import FormularioCliente from './FormularioCliente'
 
 // Sección "Clientes" del admin (como adminClientes.html):
 // ver pedidos del cliente y editar sus datos en ms_usuario.
@@ -18,6 +21,23 @@ function SeccionClientes() {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null)
+  const [formularioAbierto, setFormularioAbierto] = useState(false)
+
+  // Crea la cuenta en ms_usuario (el servidor le pone el id y el rol CLIENTE)
+  const crear = async (datos: NuevoUsuario) => {
+    setGuardando(true)
+    setMensaje(null)
+    try {
+      const nuevo = await crearUsuario(datos)
+      setMensaje({ tipo: 'success', texto: `Cliente ${nuevo.nombre} ${nuevo.apellido} creado (correo: ${nuevo.correo}).` })
+      setFormularioAbierto(false)
+      usuarios.recargar()
+    } catch (e) {
+      setMensaje({ tipo: 'danger', texto: obtenerMensajeError(e) })
+    } finally {
+      setGuardando(false)
+    }
+  }
 
   const guardar = async (datos: Usuario) => {
     setGuardando(true)
@@ -50,8 +70,15 @@ function SeccionClientes() {
 
   return (
     <>
-      <h1 className="fw-bold mb-1">Clientes</h1>
-      <p className="text-muted mb-4">Usuarios registrados en ms_usuario.</p>
+      <EncabezadoSeccion
+        titulo="Clientes"
+        descripcion="Usuarios registrados en ms_usuario."
+        textoBoton="Nuevo cliente"
+        formularioAbierto={formularioAbierto}
+        onAlternar={() => setFormularioAbierto((abierto) => !abierto)}
+      />
+
+      {formularioAbierto && <FormularioCliente guardando={guardando} onGuardar={crear} />}
 
       {mensaje && <div className={`alert alert-${mensaje.tipo}`}>{mensaje.texto}</div>}
       {usuarios.error && <div className="alert alert-danger">{usuarios.error}</div>}

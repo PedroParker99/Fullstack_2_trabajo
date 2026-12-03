@@ -48,14 +48,15 @@ public class InventarioService {
     @Transactional
     public Inventario crearInventario(Inventario inventario) {
 
-        validarInventario(inventario);
-
-        if (inventarioRepository.existsById(inventario.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Ya existe un inventario con ID: " + inventario.getId()
-            );
+        // El ID lo pone el servidor: el más alto que existe + 1
+        if (inventario != null) {
+            Long siguienteId = inventarioRepository.findTopByOrderByIdDesc()
+                    .map(ultimo -> ultimo.getId() + 1)
+                    .orElse(1L);
+            inventario.setId(siguienteId);
         }
+
+        validarInventario(inventario);
 
         if (inventarioRepository.existsByProductoId(inventario.getProductoId())) {
             throw new ResponseStatusException(

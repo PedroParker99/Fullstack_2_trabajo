@@ -15,6 +15,9 @@ public interface CuponRepository extends JpaRepository<Cupon, Long> {
 
     boolean existsByCodigoIgnoreCase(String codigo);
 
+    // El cupón con el ID más alto. Lo uso para calcular el ID del siguiente.
+    Optional<Cupon> findTopByOrderByIdDesc();
+
     @Query(value = "SELECT * FROM cupones WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<Cupon> buscarParaActualizar(@Param("id") Long id);
 }

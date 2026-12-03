@@ -24,4 +24,9 @@ describe('formatearPrecio', () => {
   it('formatea millones con dos puntos', () => {
     expect(formatearPrecio(1250000)).toBe('$1.250.000')
   })
+
+  it('redondea al peso si un descuento deja decimales', () => {
+    expect(formatearPrecio(36524.5)).toBe('$36.525')
+    expect(formatearPrecio(2398.4)).toBe('$2.398')
+  })
 })

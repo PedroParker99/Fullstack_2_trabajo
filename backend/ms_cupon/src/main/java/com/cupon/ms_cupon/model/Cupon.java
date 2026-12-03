@@ -14,8 +14,8 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class Cupon {
 
+    // El ID lo pone el servidor al crear el cupón (el admin no lo escribe)
     @Id
-    @NotNull
     @Positive
     private Long id;
 

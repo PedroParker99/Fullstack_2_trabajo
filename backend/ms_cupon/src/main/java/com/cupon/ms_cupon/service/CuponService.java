@@ -41,10 +41,11 @@ public class CuponService {
     @Transactional
     public Cupon crear(Cupon cupon) {
 
-        if (cuponRepository.existsById(cupon.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "El ID ya existe");
-        }
+        // El ID lo pone el servidor: el más alto que existe + 1
+        Long siguienteId = cuponRepository.findTopByOrderByIdDesc()
+                .map(ultimo -> ultimo.getId() + 1)
+                .orElse(1L);
+        cupon.setId(siguienteId);
 
         cupon.setCodigo(cupon.getCodigo().trim().toUpperCase(Locale.ROOT));
 

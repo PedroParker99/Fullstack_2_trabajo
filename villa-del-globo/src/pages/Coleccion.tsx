@@ -1,23 +1,30 @@
-import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useState, useRef } from 'react'
+import { Link, useParams, useSearchParams, useLocation } from 'react-router'
 import FiltrosColeccion from '../components/FiltrosColeccion'
 import TarjetaColeccion from '../components/TarjetaColeccion'
 import { useProductos } from '../hooks/useProductos'
 import type { Filtros, OrdenProductos } from '../models/Filtros'
 import type { Producto } from '../models/Producto'
-import { buscarTematicaPorSlug, obtenerEncabezadoTematica } from '../services/tematicaService'
+import {
+  buscarTematicaPorSlug,
+  obtenerEncabezadoTematica
+} from '../services/tematicaService'
 import { filtrarProductos, ordenarProductos } from '../utils/filtros'
 import { crearSlug } from '../utils/texto'
 import NoEncontrada from './NoEncontrada'
 
-// Página de la ruta: lee la URL y decide qué catálogo mostrar.
+const PRODUCTOS_POR_PAGINA = 12
+
 function Coleccion() {
   const { tematica } = useParams()
   const [parametros] = useSearchParams()
-  const buscar = parametros.get('buscar') ?? '' // texto que viene del buscador del Navbar
+  const location = useLocation()
+
+  const buscar = parametros.get('buscar') ?? ''
+  const esPacks = location.pathname === '/packs'
+
   const { productos, cargando, error } = useProductos()
 
-  // /coleccion/algo-que-no-existe -> 404
   if (tematica && !buscarTematicaPorSlug(tematica)) {
     return <NoEncontrada />
   }
@@ -25,32 +32,41 @@ function Coleccion() {
   if (cargando) {
     return (
       <main className="container py-5 text-center">
-        <div className="spinner-border text-rosa" role="status"></div>
-        <p className="text-muted mt-3">Cargando productos...</p>
+        <div className="spinner-border text-rosa" role="status" />
+        <p className="text-muted mt-3">
+          Cargando productos...
+        </p>
+      </main>
+    )
+  }
+
+  if (error) {
+    return (
+      <main className="container py-5">
+        <div className="alert alert-warning" role="alert">
+          <i className="bi bi-exclamation-triangle me-2"></i>
+          {error}
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-rosa"
+          onClick={() => window.location.reload()}
+        >
+          Reintentar
+        </button>
       </main>
     )
   }
 
   return (
-    <>
-      {error && (
-        <div className="container mt-4">
-          <div className="alert alert-warning mb-0" role="alert">
-            <i className="bi bi-exclamation-triangle me-2"></i>
-            {error}
-          </div>
-        </div>
-      )}
-
-      {/* key: al cambiar de temática o de búsqueda, React crea un catálogo nuevo
-          y la búsqueda y los filtros vuelven a cero. */}
-      <CatalogoColeccion
-        key={`${tematica ?? 'todas'}-${buscar}`}
-        slugTematica={tematica}
-        todosLosProductos={productos}
-        busquedaInicial={buscar}
-      />
-    </>
+    <CatalogoColeccion
+      key={`${tematica ?? 'todas'}-${buscar}-${esPacks}`}
+      slugTematica={tematica}
+      todosLosProductos={productos}
+      busquedaInicial={buscar}
+      esPacks={esPacks}
+    />
   )
 }
 
@@ -58,17 +74,43 @@ interface CatalogoColeccionProps {
   slugTematica?: string
   todosLosProductos: Producto[]
   busquedaInicial: string
+  esPacks: boolean
 }
 
-function CatalogoColeccion({ slugTematica, todosLosProductos, busquedaInicial }: CatalogoColeccionProps) {
-  const nombreTematica = slugTematica ? buscarTematicaPorSlug(slugTematica) : undefined
-  const encabezado = nombreTematica ? obtenerEncabezadoTematica(nombreTematica) : undefined
+function CatalogoColeccion({
+  slugTematica,
+  todosLosProductos,
+  busquedaInicial,
+  esPacks
+}: CatalogoColeccionProps) {
 
-  const productos = slugTematica
-    ? todosLosProductos.filter((p) => crearSlug(p.tematica).startsWith(slugTematica))
-    : todosLosProductos
+  const inicioCatalogo = useRef<HTMLElement>(null)
 
-  const precioTope = Math.max(0, ...productos.map((p) => p.precio))
+  const nombreTematica = slugTematica
+    ? buscarTematicaPorSlug(slugTematica)
+    : undefined
+
+  const encabezado = nombreTematica
+    ? obtenerEncabezadoTematica(nombreTematica)
+    : undefined
+
+  // Productos correspondientes a la sección
+  const productos = todosLosProductos.filter((producto) => {
+    if (esPacks) {
+      return producto.categoria === 'Set Decoración'
+    }
+
+    if (slugTematica) {
+      return crearSlug(producto.tematica).startsWith(slugTematica)
+    }
+
+    return true
+  })
+
+  const precioTope = Math.max(
+    0,
+    ...productos.map((producto) => producto.precio)
+  )
 
   const filtrosIniciales: Filtros = {
     categorias: [],
@@ -77,10 +119,13 @@ function CatalogoColeccion({ slugTematica, todosLosProductos, busquedaInicial }:
     precioMaximo: precioTope,
   }
 
+  // Estados
   const [busqueda, setBusqueda] = useState(busquedaInicial)
   const [filtros, setFiltros] = useState<Filtros>(filtrosIniciales)
   const [orden, setOrden] = useState<OrdenProductos>('caracteristicas')
+  const [pagina, setPagina] = useState(1)
 
+  // Filtrar y ordenar antes de paginar
   const productosFiltrados = ordenarProductos(
     filtrarProductos(productos, busqueda, filtros),
     orden
@@ -88,122 +133,389 @@ function CatalogoColeccion({ slugTematica, todosLosProductos, busquedaInicial }:
 
   const cantidad = productosFiltrados.length
 
+  // Contadores dinámicos de los filtros
+  const productosBusqueda = filtrarProductos(
+    productos,
+    busqueda,
+    filtrosIniciales
+  )
+
+  // Paginación
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(cantidad / PRODUCTOS_POR_PAGINA)
+  )
+
+  const paginaActual = Math.min(pagina, totalPaginas)
+
+  const indiceInicial =
+    (paginaActual - 1) * PRODUCTOS_POR_PAGINA
+
+  const indiceFinal = Math.min(
+    indiceInicial + PRODUCTOS_POR_PAGINA,
+    cantidad
+  )
+
+  const productosPagina = productosFiltrados.slice(
+    indiceInicial,
+    indiceFinal
+  )
+
+  // Mostrar números cercanos a la página actual
+  const paginasVisibles = Array.from(
+    new Set([
+      1,
+      paginaActual - 2,
+      paginaActual - 1,
+      paginaActual,
+      paginaActual + 1,
+      paginaActual + 2,
+      totalPaginas
+    ])
+  )
+    .filter((numero) => numero >= 1 && numero <= totalPaginas)
+    .sort((a, b) => a - b)
+
+  const cambiarPagina = (numero: number) => {
+    if (numero < 1 || numero > totalPaginas) return
+
+    setPagina(numero)
+
+    inicioCatalogo.current?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: 'start'
+    })
+  }
+
+  // Reiniciar página cuando cambian los criterios
+  const cambiarBusqueda = (texto: string) => {
+    setBusqueda(texto)
+    setPagina(1)
+  }
+
+  const cambiarFiltros = (nuevosFiltros: Filtros) => {
+    setFiltros(nuevosFiltros)
+    setPagina(1)
+  }
+
+  const cambiarOrden = (nuevoOrden: OrdenProductos) => {
+    setOrden(nuevoOrden)
+    setPagina(1)
+  }
+
+  const limpiarFiltros = () => {
+    setFiltros(filtrosIniciales)
+    setBusqueda('')
+    setOrden('caracteristicas')
+    setPagina(1)
+  }
+
+  const titulo = esPacks
+    ? 'Packs de decoración'
+    : nombreTematica ?? 'Nuestra tienda'
+
   return (
-    <main className="container py-5">
-      <div className="bg-white rounded-4 shadow-sm p-4">
+    <main className="container py-5 vdg-coleccion">
 
-        {/* Encabezado */}
-        <section className="pb-4 mb-4 border-bottom">
-          <nav aria-label="breadcrumb">
-            <ol className="breadcrumb mb-3">
-              <li className="breadcrumb-item">
-                <Link to="/" className="text-rosa text-decoration-none">Inicio</Link>
-              </li>
-              <li className="breadcrumb-item active" aria-current="page">
-                {nombreTematica ?? 'Colección Completa'}
-              </li>
-            </ol>
-          </nav>
+      {/* Navegación */}
+      <nav aria-label="breadcrumb">
+        <ol className="breadcrumb mb-4">
+          <li className="breadcrumb-item">
+            <Link
+              to="/"
+              className="text-rosa text-decoration-none"
+            >
+              Inicio
+            </Link>
+          </li>
 
-          <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-4">
-            {nombreTematica && encabezado ? (
-              <div>
-                <span className="text-rosa small fw-bold text-uppercase">Temática destacada</span>
-                <h1 className="fw-bold mt-2 mb-2">
-                  Decoración y Cumpleaños {nombreTematica} {encabezado.emoji}
-                </h1>
-                <p className="text-muted mb-0">{encabezado.descripcion}</p>
-              </div>
-            ) : (
-              <div>
-                <span className="text-rosa small fw-bold text-uppercase">Catálogo General</span>
-                <h1 className="fw-bold mt-2 mb-2">Colección Completa de Cotillón y Decoración 🎈</h1>
-                <p className="text-muted mb-0">
-                  Explora todos nuestros productos, packs temáticos, vajilla y globos en un solo lugar.
-                </p>
-              </div>
-            )}
+          <li
+            className="breadcrumb-item active"
+            aria-current="page"
+          >
+            {titulo}
+          </li>
+        </ol>
+      </nav>
 
-            {/* Ordenar */}
-            <div className="input-group ordenar-productos">
+      {/* Encabezado */}
+      <section className="coleccion-encabezado pb-4 mb-4 border-bottom">
+
+        {esPacks ? (
+          <div>
+            <span className="text-rosa small fw-bold text-uppercase">
+              Celebra con nosotros
+            </span>
+
+            <h1 className="fw-bold mt-2 mb-3">
+              Packs de decoración
+            </h1>
+
+            <p className="text-muted mb-0">
+              Encuentra sets de decoración para celebrar
+              cumpleaños y ocasiones especiales.
+            </p>
+          </div>
+
+        ) : nombreTematica && encabezado ? (
+          <div>
+            <span className="text-rosa small fw-bold text-uppercase">
+              Temática destacada
+            </span>
+
+            <h1 className="fw-bold mt-2 mb-3">
+              Decoración y cumpleaños {nombreTematica}
+            </h1>
+
+            <p className="text-muted mb-0">
+              {encabezado.descripcion}
+            </p>
+          </div>
+
+        ) : (
+          <div>
+            <span className="text-rosa small fw-bold text-uppercase">
+              Catálogo general
+            </span>
+
+            <h1 className="fw-bold mt-2 mb-3">
+              Nuestra tienda
+            </h1>
+
+            <p className="text-muted mb-0">
+              Descubre todos nuestros productos de cotillón,
+              decoración, globos y accesorios para fiestas.
+            </p>
+          </div>
+        )}
+
+      </section>
+
+      {/* Buscador y ordenamiento */}
+      <section
+        ref={inicioCatalogo}
+        className="coleccion-herramientas border-bottom pb-4 mb-4"
+      >
+
+        <div className="row g-3 align-items-center">
+
+          <div className="col-md-3">
+            <p className="text-muted mb-0">
+              <strong className="text-dark">
+                {cantidad}
+              </strong>
+              {' '}
+              {cantidad === 1
+                ? 'producto encontrado'
+                : 'productos encontrados'}
+            </p>
+          </div>
+
+          <div className="col-md-5">
+            <div className="input-group">
+              <span className="input-group-text bg-white">
+                <i className="bi bi-search"></i>
+              </span>
+
+              <input
+                type="search"
+                className="form-control"
+                placeholder="Buscar productos..."
+                aria-label="Buscar productos"
+                value={busqueda}
+                onChange={(evento) =>
+                  cambiarBusqueda(evento.target.value)
+                }
+              />
+            </div>
+          </div>
+
+          <div className="col-md-4">
+            <div className="input-group">
+
               <span className="input-group-text bg-white">
                 <i className="bi bi-sort-down me-2"></i>
-                Ordenar por
+                Ordenar
               </span>
+
               <select
                 className="form-select"
                 aria-label="Ordenar productos"
                 value={orden}
-                onChange={(evento) => setOrden(evento.target.value as OrdenProductos)}
+                onChange={(evento) =>
+                  cambiarOrden(evento.target.value as OrdenProductos)
+                }
               >
-                <option value="caracteristicas">Características</option>
-                <option value="precio-asc">Precio: menor a mayor</option>
-                <option value="precio-desc">Precio: mayor a menor</option>
-                <option value="nombre">Nombre</option>
+                <option value="caracteristicas">
+                  Características
+                </option>
+
+                <option value="precio-asc">
+                  Menor precio
+                </option>
+
+                <option value="precio-desc">
+                  Mayor precio
+                </option>
+
+                <option value="nombre">
+                  Nombre
+                </option>
               </select>
+
             </div>
           </div>
+
+        </div>
+
+      </section>
+
+      {/* Filtros y catálogo */}
+      <div className="row g-4 align-items-start">
+
+        <FiltrosColeccion
+          productos={productosBusqueda}
+          filtros={filtros}
+          precioTope={precioTope}
+          onCambiar={cambiarFiltros}
+          onLimpiar={limpiarFiltros}
+        />
+
+        <section className="col-lg-9">
+
+          {cantidad > 0 ? (
+            <>
+
+              {/* Productos de la página actual */}
+              <div className="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+
+                {productosPagina.map((producto) => (
+                  <div
+                    className="col producto-col"
+                    key={producto.id}
+                  >
+                    <TarjetaColeccion producto={producto} />
+                  </div>
+                ))}
+
+              </div>
+
+              {/* Paginación */}
+              {totalPaginas > 1 && (
+                <div className="border-top mt-5 pt-4">
+
+                  <p className="text-muted text-center small mb-3">
+                    Mostrando {indiceInicial + 1}–{indiceFinal}
+                    {' '}de {cantidad} productos
+                  </p>
+
+                  <nav aria-label="Paginación de productos">
+
+                    <div className="d-flex flex-wrap justify-content-center align-items-center gap-2">
+
+                      {/* Página anterior */}
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary"
+                        aria-label="Página anterior"
+                        disabled={paginaActual === 1}
+                        onClick={() =>
+                          cambiarPagina(paginaActual - 1)
+                        }
+                      >
+                        <i className="bi bi-chevron-left"></i>
+                      </button>
+
+                      {/* Números de página */}
+                      {paginasVisibles.map((numero, indice) => (
+                        <div
+                          key={numero}
+                          className="d-flex align-items-center gap-2"
+                        >
+
+                          {indice > 0 &&
+                            numero - paginasVisibles[indice - 1] > 1 && (
+                              <span className="text-muted">
+                                ...
+                              </span>
+                            )}
+
+                          <button
+                            type="button"
+                            className={`btn ${
+                              paginaActual === numero
+                                ? 'btn-rosa'
+                                : 'btn-outline-rosa'
+                            }`}
+                            aria-label={`Página ${numero}`}
+                            aria-current={
+                              paginaActual === numero
+                                ? 'page'
+                                : undefined
+                            }
+                            onClick={() => cambiarPagina(numero)}
+                          >
+                            {numero}
+                          </button>
+
+                        </div>
+                      ))}
+
+                      {/* Página siguiente */}
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary"
+                        aria-label="Página siguiente"
+                        disabled={paginaActual === totalPaginas}
+                        onClick={() =>
+                          cambiarPagina(paginaActual + 1)
+                        }
+                      >
+                        <i className="bi bi-chevron-right"></i>
+                      </button>
+
+                    </div>
+
+                  </nav>
+
+                  <p className="text-center text-muted small mt-3 mb-0">
+                    Página {paginaActual} de {totalPaginas}
+                  </p>
+
+                </div>
+              )}
+
+            </>
+          ) : (
+            <div className="text-center py-5">
+
+              <i className="bi bi-search fs-1 text-muted"></i>
+
+              <h4 className="fw-bold mt-3">
+                No encontramos productos
+              </h4>
+
+              <p className="text-muted">
+                Prueba cambiando la búsqueda o los filtros.
+              </p>
+
+              <button
+                type="button"
+                className="btn btn-rosa"
+                onClick={limpiarFiltros}
+              >
+                Limpiar búsqueda y filtros
+              </button>
+
+            </div>
+          )}
+
         </section>
 
-        {/* Buscador de productos */}
-        <div className="border-bottom pb-4 mb-4">
-          <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-            <p className="text-muted mb-0">
-              Mostrando{' '}
-              <strong className="text-dark">
-                {cantidad} {cantidad === 1 ? 'producto' : 'productos'}
-              </strong>
-            </p>
-
-            <div className="input-group buscador-packs" style={{ maxWidth: '380px' }}>
-              <span className="input-group-text bg-white">
-                <i className="bi bi-search"></i>
-              </span>
-              <input
-                type="search"
-                className="form-control"
-                placeholder="Buscar en el catálogo..."
-                aria-label="Buscar productos"
-                value={busqueda}
-                onChange={(evento) => setBusqueda(evento.target.value)}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="row g-4 align-items-start">
-          <FiltrosColeccion
-            productos={productos}
-            filtros={filtros}
-            precioTope={precioTope}
-            onCambiar={setFiltros}
-            onLimpiar={() => setFiltros(filtrosIniciales)}
-          />
-
-          {/* Productos */}
-          <section className="col-lg-9">
-            <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-              {productosFiltrados.map((producto) => (
-                <div className="col producto-col" key={producto.id}>
-                  <TarjetaColeccion producto={producto} />
-                </div>
-              ))}
-            </div>
-
-            {/* Sin resultados */}
-            {cantidad === 0 && (
-              <div className="text-center py-5">
-                <i className="bi bi-search fs-1 text-muted"></i>
-                <h5 className="fw-bold mt-3">No encontramos productos</h5>
-                <p className="text-muted mb-0">
-                  Prueba cambiando la búsqueda o los filtros.
-                </p>
-              </div>
-            )}
-          </section>
-        </div>
-
       </div>
+
     </main>
   )
 }

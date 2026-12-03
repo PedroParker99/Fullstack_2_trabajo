@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Producto } from '../models/Producto'
 import { obtenerProductosApi } from '../services/productoApiService'
-import { obtenerProductos } from '../services/productoService'
 
 export function useProductos() {
     const [productos, setProductos] = useState<Producto[]>([])
@@ -13,12 +12,15 @@ export function useProductos() {
 
         obtenerProductosApi()
             .then((datos) => {
-                if (activo) setProductos(datos)
+                if (activo) {
+                    setProductos(datos)
+                    setError(null)
+                }
             })
             .catch(() => {
                 if (activo) {
-                    setProductos(obtenerProductos())
-                    setError('No se pudo conectar con el servidor. Mostrando el catálogo local.')
+                    setProductos([])
+                    setError('No se pudo conectar con el servidor de productos.')
                 }
             })
             .finally(() => {

@@ -19,6 +19,7 @@ function App() {
         <Route index element={<Home />} />
         <Route path="coleccion" element={<Coleccion />} />
         <Route path="coleccion/:tematica" element={<Coleccion />} />
+        <Route path="packs" element={<Coleccion />} />
         <Route path="carrito" element={<Carrito />} />
         <Route path="checkout" element={<RutaProtegida><Checkout /></RutaProtegida>} />
         <Route path="registro" element={<Registro />} />

@@ -20,189 +20,351 @@ interface FiltrosColeccionProps {
   onLimpiar: () => void
 }
 
-function FiltrosColeccion({ productos, filtros, precioTope, onCambiar, onLimpiar }: FiltrosColeccionProps) {
+function FiltrosColeccion({
+  productos,
+  filtros,
+  precioTope,
+  onCambiar,
+  onLimpiar
+}: FiltrosColeccionProps) {
+
+  // CONTADORES
   const contarCategoria = (categoria: Categoria) =>
     productos.filter((p) => p.categoria === categoria).length
 
-  const disponibles = productos.filter((p) => p.disponible).length
+  const disponibles = productos.filter((p) =>
+    p.stock !== undefined ? p.stock > 0 : p.disponible
+  ).length
+
   const agotados = productos.length - disponibles
 
+  // CAMBIAR CATEGORÍA
   const cambiarCategoria = (categoria: Categoria) => {
-    onCambiar({ ...filtros, categorias: alternar(filtros.categorias, categoria) })
+    onCambiar({
+      ...filtros,
+      categorias: alternar(filtros.categorias, categoria)
+    })
   }
 
+  // CAMBIAR DISPONIBILIDAD
   const cambiarDisponibilidad = (valor: Disponibilidad) => {
-    onCambiar({ ...filtros, disponibilidad: alternar(filtros.disponibilidad, valor) })
+    onCambiar({
+      ...filtros,
+      disponibilidad: alternar(filtros.disponibilidad, valor)
+    })
   }
+
+  // VALIDAR PRECIO MÍNIMO
+  const cambiarPrecioMinimo = (valor: number) => {
+    if (!Number.isFinite(valor)) return
+
+    const precio = Math.max(
+      0,
+      Math.min(Math.round(valor), filtros.precioMaximo)
+    )
+
+    onCambiar({
+      ...filtros,
+      precioMinimo: precio
+    })
+  }
+
+  // VALIDAR PRECIO MÁXIMO
+  const cambiarPrecioMaximo = (valor: number) => {
+    if (!Number.isFinite(valor)) return
+
+    const precio = Math.min(
+      precioTope,
+      Math.max(Math.round(valor), filtros.precioMinimo)
+    )
+
+    onCambiar({
+      ...filtros,
+      precioMaximo: precio
+    })
+  }
+
+  // CONTAR FILTROS ACTIVOS
+  const filtrosActivos =
+    filtros.categorias.length +
+    filtros.disponibilidad.length +
+    (filtros.precioMinimo > 0 ? 1 : 0) +
+    (filtros.precioMaximo < precioTope ? 1 : 0)
 
   return (
     <aside className="col-lg-3">
-      <div className="pe-lg-4">
 
-        <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="panel-filtros border rounded-3 bg-white p-3">
+
+        {/* ENCABEZADO */}
+        <div className="d-flex justify-content-between align-items-center mb-4">
+
           <h5 className="fw-bold mb-0">
             <i className="bi bi-sliders me-2"></i>
             Filtros
+
+            {filtrosActivos > 0 && (
+              <span className="badge bg-rosa ms-2">
+                {filtrosActivos}
+              </span>
+            )}
           </h5>
 
           <button
             type="button"
-            className="btn btn-link btn-sm text-muted text-decoration-none p-0"
+            className="btn btn-link btn-sm text-rosa text-decoration-none p-0"
             onClick={onLimpiar}
           >
             Limpiar
           </button>
+
         </div>
 
-        {/* Categoría de producto */}
-        <div className="filtro-grupo">
+        {/* CATEGORÍAS */}
+        <div className="filtro-grupo border-bottom pb-3 mb-3">
+
           <button
-            className="filtro-titulo"
             type="button"
+            className="filtro-titulo btn w-100 d-flex justify-content-between align-items-center px-0 fw-semibold"
             data-bs-toggle="collapse"
             data-bs-target="#filtroCategoria"
             aria-expanded="true"
             aria-controls="filtroCategoria"
           >
-            <span>Categoría</span>
+            Categorías
             <i className="bi bi-chevron-up flecha"></i>
           </button>
 
           <div className="collapse show pt-3" id="filtroCategoria">
-            {categorias.map((categoria, indice) => (
-              <div className={`form-check ${indice < categorias.length - 1 ? 'mb-3' : ''}`} key={categoria}>
-                <input
-                  className="form-check-input"
-                  type="checkbox"
-                  id={`cat-${indice}`}
-                  checked={filtros.categorias.includes(categoria)}
-                  onChange={() => cambiarCategoria(categoria)}
-                />
-                <label className="form-check-label w-100 d-flex justify-content-between" htmlFor={`cat-${indice}`}>
-                  <span>{categoria}</span>
-                  <small className="text-muted">{contarCategoria(categoria)}</small>
-                </label>
-              </div>
-            ))}
+
+            {categorias.map((categoria, indice) => {
+
+              const cantidad = contarCategoria(categoria)
+
+              return (
+                <div className="form-check mb-3" key={categoria}>
+
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    id={`cat-${indice}`}
+                    checked={filtros.categorias.includes(categoria)}
+                    disabled={cantidad === 0}
+                    onChange={() => cambiarCategoria(categoria)}
+                  />
+
+                  <label
+                    className="form-check-label w-100 d-flex justify-content-between"
+                    htmlFor={`cat-${indice}`}
+                  >
+                    <span>{categoria}</span>
+
+                    <small className="text-muted">
+                      {cantidad}
+                    </small>
+                  </label>
+
+                </div>
+              )
+            })}
+
           </div>
         </div>
 
-        {/* Disponibilidad */}
-        <div className="filtro-grupo">
+        {/* DISPONIBILIDAD */}
+        <div className="filtro-grupo border-bottom pb-3 mb-3">
+
           <button
-            className="filtro-titulo"
             type="button"
+            className="filtro-titulo btn w-100 d-flex justify-content-between align-items-center px-0 fw-semibold"
             data-bs-toggle="collapse"
             data-bs-target="#filtroDisponibilidad"
             aria-expanded="true"
             aria-controls="filtroDisponibilidad"
           >
-            <span>Disponibilidad</span>
+            Disponibilidad
             <i className="bi bi-chevron-up flecha"></i>
           </button>
 
           <div className="collapse show pt-3" id="filtroDisponibilidad">
+
             <div className="form-check mb-3">
+
               <input
                 className="form-check-input"
                 type="checkbox"
                 id="disponible"
                 checked={filtros.disponibilidad.includes('disponible')}
+                disabled={disponibles === 0}
                 onChange={() => cambiarDisponibilidad('disponible')}
               />
-              <label className="form-check-label w-100 d-flex justify-content-between" htmlFor="disponible">
+
+              <label
+                className="form-check-label w-100 d-flex justify-content-between"
+                htmlFor="disponible"
+              >
                 <span>En existencia</span>
-                <small className="text-muted">{disponibles}</small>
+
+                <small className="text-success">
+                  {disponibles}
+                </small>
               </label>
+
             </div>
 
             <div className="form-check">
+
               <input
                 className="form-check-input"
                 type="checkbox"
                 id="agotado"
                 checked={filtros.disponibilidad.includes('agotado')}
+                disabled={agotados === 0}
                 onChange={() => cambiarDisponibilidad('agotado')}
               />
-              <label className="form-check-label w-100 d-flex justify-content-between" htmlFor="agotado">
+
+              <label
+                className="form-check-label w-100 d-flex justify-content-between"
+                htmlFor="agotado"
+              >
                 <span>Agotado</span>
-                <small className="text-muted">{agotados}</small>
+
+                <small className="text-danger">
+                  {agotados}
+                </small>
               </label>
+
             </div>
+
           </div>
         </div>
 
-        {/* Precio */}
-        <div className="filtro-grupo">
+        {/* RANGO DE PRECIOS */}
+        <div className="filtro-grupo mb-4">
+
           <button
-            className="filtro-titulo"
             type="button"
+            className="filtro-titulo btn w-100 d-flex justify-content-between align-items-center px-0 fw-semibold"
             data-bs-toggle="collapse"
             data-bs-target="#filtroPrecio"
             aria-expanded="true"
             aria-controls="filtroPrecio"
           >
-            <span>Precio</span>
+            Rango de precios
             <i className="bi bi-chevron-up flecha"></i>
           </button>
 
           <div className="collapse show pt-3" id="filtroPrecio">
-            <p className="small text-muted">Selecciona tu rango de precio.</p>
+
+            <p className="small text-muted">
+              Selecciona tu presupuesto.
+            </p>
 
             <div className="row g-2 mb-3">
+
+              {/* PRECIO MÍNIMO */}
               <div className="col-6">
-                <label htmlFor="precioMinimo" className="form-label small text-muted">Mínimo</label>
+
+                <label
+                  htmlFor="precioMinimo"
+                  className="form-label small text-muted"
+                >
+                  Mínimo
+                </label>
+
                 <div className="input-group input-group-sm">
+
                   <span className="input-group-text">$</span>
+
                   <input
                     type="number"
                     className="form-control"
                     id="precioMinimo"
                     min={0}
-                    max={precioTope}
+                    max={filtros.precioMaximo}
                     value={filtros.precioMinimo}
-                    onChange={(evento) => onCambiar({ ...filtros, precioMinimo: Number(evento.target.value) })}
+                    onChange={(evento) =>
+                      cambiarPrecioMinimo(Number(evento.target.value))
+                    }
                   />
+
                 </div>
               </div>
 
+              {/* PRECIO MÁXIMO */}
               <div className="col-6">
-                <label htmlFor="precioMaximo" className="form-label small text-muted">Máximo</label>
+
+                <label
+                  htmlFor="precioMaximo"
+                  className="form-label small text-muted"
+                >
+                  Máximo
+                </label>
+
                 <div className="input-group input-group-sm">
+
                   <span className="input-group-text">$</span>
+
                   <input
                     type="number"
                     className="form-control"
                     id="precioMaximo"
-                    min={0}
+                    min={filtros.precioMinimo}
                     max={precioTope}
                     value={filtros.precioMaximo}
-                    onChange={(evento) => onCambiar({ ...filtros, precioMaximo: Number(evento.target.value) })}
+                    onChange={(evento) =>
+                      cambiarPrecioMaximo(Number(evento.target.value))
+                    }
                   />
+
                 </div>
               </div>
+
             </div>
 
+            {/* CONTROL DESLIZANTE */}
             <input
               type="range"
               className="form-range"
               id="rangoPrecio"
               aria-label="Precio máximo"
-              min={0}
+              min={filtros.precioMinimo}
               max={precioTope}
-              step={100}
+              step={1}
               value={filtros.precioMaximo}
-              onChange={(evento) => onCambiar({ ...filtros, precioMaximo: Number(evento.target.value) })}
+              disabled={precioTope === 0}
+              onChange={(evento) =>
+                cambiarPrecioMaximo(Number(evento.target.value))
+              }
             />
 
-            <div className="d-flex justify-content-between text-muted small">
-              <span>$0</span>
-              <span>{formatearPrecio(filtros.precioMaximo)}</span>
+            <div className="d-flex justify-content-between small fw-semibold">
+
+              <span>
+                {formatearPrecio(filtros.precioMinimo)}
+              </span>
+
+              <span className="text-rosa">
+                {formatearPrecio(filtros.precioMaximo)}
+              </span>
+
             </div>
+
           </div>
         </div>
 
+        {/* LIMPIAR FILTROS */}
+        <button
+          type="button"
+          className="btn btn-outline-secondary w-100"
+          onClick={onLimpiar}
+        >
+          <i className="bi bi-arrow-counterclockwise me-2"></i>
+          Limpiar filtros
+        </button>
+
       </div>
+
     </aside>
   )
 }

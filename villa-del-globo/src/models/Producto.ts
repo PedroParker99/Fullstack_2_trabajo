@@ -15,5 +15,6 @@ export interface Producto {
   imagen: string
   tematica: string
   categoria: Categoria
+  stock?: number
   disponible: boolean
 }

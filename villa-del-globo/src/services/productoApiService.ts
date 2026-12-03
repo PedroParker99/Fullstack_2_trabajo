@@ -22,6 +22,7 @@ export const convertirProducto = (api: ProductoApi): Producto => ({
     categoria: categoriasValidas.includes(api.categoria as Categoria)
         ? (api.categoria as Categoria)
         : 'Accesorios',
+    stock: api.stock,
     disponible: api.stock > 0,
 })
 

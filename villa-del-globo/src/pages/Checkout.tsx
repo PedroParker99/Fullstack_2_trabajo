@@ -1,296 +1,1144 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
+
 import { useCarrito } from '../hooks/useCarrito'
 import { useDatosApi } from '../hooks/useDatosApi'
 import { useSesion } from '../hooks/useSesion'
+
 import CampoCupon from '../components/checkout/CampoCupon'
 import FormularioPago from '../components/checkout/FormularioPago'
+
 import type { Cupon } from '../models/Cupon'
 import type { Pedido } from '../models/Pedido'
+import type { Direccion } from '../models/Direccion'
+
+import {
+  crearDireccion,
+  direccionVacia,
+  obtenerDireccionesUsuario
+} from '../services/direccionService'
+
+import type { DatosDireccion } from '../services/direccionService'
+
+import {
+  obtenerRegiones,
+  obtenerComunas,
+  textoUbicacion
+} from '../services/ubicacionService'
+
+import { obtenerProductosApi } from '../services/productoApiService'
 import { calcularDescuento } from '../services/cuponService'
-import { obtenerDireccionesUsuario } from '../services/direccionService'
 import { crearPedido, pagarPedido } from '../services/pedidoService'
+
 import type { DatosPago } from '../services/pedidoService'
+
 import { obtenerMensajeError } from '../utils/errores'
 import { formatearPrecio } from '../utils/formato'
-import { textoUbicacion } from '../services/ubicacionService'
 
 function Checkout() {
+
   const { items, total, vaciar } = useCarrito()
   const { usuario } = useSesion()
+
   const usuarioId = usuario?.id ?? null
 
-  // useCallback: la función solo cambia si cambia el usuario,
-  // así useDatosApi no vuelve a pedir las direcciones en cada render.
+  // DIRECCIONES GUARDADAS
   const cargarDirecciones = useCallback(
-    () => (usuarioId ? obtenerDireccionesUsuario(usuarioId) : Promise.resolve([])),
+    () => usuarioId
+      ? obtenerDireccionesUsuario(usuarioId)
+      : Promise.resolve([]),
     [usuarioId]
   )
+
   const direcciones = useDatosApi(cargarDirecciones, [])
 
-  const [direccionElegida, setDireccionElegida] = useState<number | null>(null)
+  const [direccionesNuevas, setDireccionesNuevas] =
+    useState<Direccion[]>([])
+
+  const listaDirecciones = [
+    ...direcciones.datos,
+    ...direccionesNuevas.filter(
+      (nueva) => !direcciones.datos.some(
+        (existente) => existente.id === nueva.id
+      )
+    )
+  ].filter((direccion) => direccion.usuarioId === usuarioId)
+
+  // ESTADOS DEL FORMULARIO
+  const [direccionElegida, setDireccionElegida] =
+    useState<number | null>(null)
+
+  const [usarNuevaDireccion, setUsarNuevaDireccion] =
+    useState(false)
+
+  const [datosDireccion, setDatosDireccion] =
+    useState<DatosDireccion>({ ...direccionVacia })
+
+  const [predeterminada, setPredeterminada] =
+    useState(false)
+
   const [enviando, setEnviando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [cupon, setCupon] = useState<Cupon | null>(null)
 
-  // La compra ahora tiene 2 pasos:
-  // 1) se crea el pedido (queda PENDIENTE, esperando el pago)
-  // 2) se paga: el backend lo deja CONFIRMADO (aprobado) o CANCELADO (rechazado)
-  const [pedidoCreado, setPedidoCreado] = useState<Pedido | null>(null)
-  const [pedidoPagado, setPedidoPagado] = useState<Pedido | null>(null)
+  const [error, setError] =
+    useState<string | null>(null)
 
-  // Valores derivados: se recalculan solos si cambia el carrito o el cupón.
-  const descuento = cupon ? calcularDescuento(total, cupon.descuento) : 0
+  const [cupon, setCupon] =
+    useState<Cupon | null>(null)
+
+  const [pedidoCreado, setPedidoCreado] =
+    useState<Pedido | null>(null)
+
+  const [pedidoPagado, setPedidoPagado] =
+    useState<Pedido | null>(null)
+
+  const procesandoRef = useRef(false)
+
+  // REGIONES Y COMUNAS
+  const regiones = obtenerRegiones()
+  const comunas = obtenerComunas(datosDireccion.region)
+
+  const mostrarFormulario =
+    usarNuevaDireccion || listaDirecciones.length === 0
+
+  const direccionSeleccionada =
+    listaDirecciones.find((d) => d.id === direccionElegida)
+    ?? listaDirecciones.find((d) => d.predeterminada)
+    ?? listaDirecciones[0]
+
+  const direccionId = direccionSeleccionada?.id ?? null
+
+  // TOTALES
+  const descuento = cupon
+    ? calcularDescuento(total, cupon.descuento)
+    : 0
+
   const totalConDescuento = total - descuento
 
-  // Si el usuario aún no elige, se usa la dirección predeterminada (o la primera).
-  const predeterminada = direcciones.datos.find((d) => d.predeterminada) ?? direcciones.datos[0]
-  const direccionId = direccionElegida ?? predeterminada?.id ?? null
+  // ACTUALIZAR CAMPOS
+  const cambiarCampo = (
+    campo: keyof DatosDireccion,
+    valor: string
+  ) => {
+    setDatosDireccion((actual) => ({
+      ...actual,
+      [campo]: valor
+    }))
 
+    setError(null)
+  }
+
+  const cambiarRegion = (region: string) => {
+    setDatosDireccion((actual) => ({
+      ...actual,
+      region,
+      comuna: '',
+      ciudad: ''
+    }))
+
+    setError(null)
+  }
+
+  // VALIDAR DIRECCIÓN NUEVA
+  const direccionCompleta =
+    datosDireccion.calle.trim() !== '' &&
+    datosDireccion.numero.trim() !== '' &&
+    datosDireccion.ciudad.trim() !== '' &&
+    regiones.includes(datosDireccion.region) &&
+    comunas.includes(datosDireccion.comuna)
+
+  const compraBloqueada = items.some(
+    ({ producto, cantidad }) =>
+      !producto.disponible ||
+      (
+        producto.stock !== undefined &&
+        cantidad > producto.stock
+      )
+  )
+
+  // CREAR PEDIDO
   const confirmarPedido = async () => {
-    if (direccionId === null || usuarioId === null) return
 
+    if (
+      usuarioId === null ||
+      items.length === 0 ||
+      procesandoRef.current ||
+      direcciones.cargando ||
+      direcciones.error
+    ) return
+
+    if (mostrarFormulario && !direccionCompleta) {
+      setError('Completa todos los datos de entrega obligatorios.')
+      return
+    }
+
+    if (!mostrarFormulario && direccionId === null) {
+      setError('Selecciona una dirección de entrega.')
+      return
+    }
+
+    procesandoRef.current = true
     setEnviando(true)
     setError(null)
 
     try {
-      // El cupón se envía con el pedido: ms_pedido lo vuelve a validar y calcula el monto final.
-      const pedido = await crearPedido(usuarioId, direccionId, items, cupon?.codigo)
-      // Todavía NO vacío el carrito: primero hay que ver si el pago se aprueba
+
+      // VALIDAR STOCK ACTUALIZADO
+      const productosActualizados =
+        await obtenerProductosApi()
+
+      for (const item of items) {
+
+        const productoActual =
+          productosActualizados.find(
+            (p) => p.id === item.producto.id
+          )
+
+        if (!productoActual) {
+          throw new Error(
+            `El producto ${item.producto.nombre} ya no está disponible.`
+          )
+        }
+
+        if (
+          !productoActual.disponible ||
+          productoActual.stock === undefined ||
+          productoActual.stock < item.cantidad
+        ) {
+          throw new Error(
+            `Stock insuficiente para ${productoActual.nombre}. ` +
+            `Unidades disponibles: ${productoActual.stock ?? 0}.`
+          )
+        }
+
+        if (productoActual.precio !== item.producto.precio) {
+          throw new Error(
+            `El precio de ${productoActual.nombre} ha cambiado. ` +
+            'Vuelve a agregar el producto al carrito.'
+          )
+        }
+      }
+
+      let idEntrega = direccionId
+
+      // GUARDAR NUEVA DIRECCIÓN AUTOMÁTICAMENTE
+      if (mostrarFormulario) {
+
+        const nuevaDireccion = await crearDireccion(
+          usuarioId,
+          {
+            calle: datosDireccion.calle.trim(),
+            numero: datosDireccion.numero.trim(),
+            departamento:
+              datosDireccion.departamento?.trim() || null,
+            region: datosDireccion.region,
+            comuna: datosDireccion.comuna,
+            ciudad: datosDireccion.ciudad.trim(),
+            referencia:
+              datosDireccion.referencia?.trim() || null,
+          },
+          listaDirecciones.length === 0 || predeterminada
+        )
+
+        idEntrega = nuevaDireccion.id
+
+        setDireccionesNuevas((actual) => [
+          ...actual,
+          nuevaDireccion
+        ])
+
+        setDireccionElegida(nuevaDireccion.id)
+        setUsarNuevaDireccion(false)
+        setDatosDireccion({ ...direccionVacia })
+        setPredeterminada(false)
+      }
+
+      if (idEntrega === null) {
+        throw new Error(
+          'No se pudo obtener la dirección de entrega.'
+        )
+      }
+
+      // CREAR PEDIDO CON DIRECCIÓN GUARDADA
+      const pedido = await crearPedido(
+        usuarioId,
+        idEntrega,
+        items,
+        cupon?.codigo
+      )
+
       setPedidoCreado(pedido)
+
     } catch (e) {
+
       setError(obtenerMensajeError(e))
+
     } finally {
+
+      procesandoRef.current = false
       setEnviando(false)
+
     }
   }
 
+  // PROCESAR PAGO
   const pagar = async (datos: DatosPago) => {
-    if (!pedidoCreado) return
 
+    if (!pedidoCreado || procesandoRef.current) return
+
+    procesandoRef.current = true
     setEnviando(true)
     setError(null)
 
     try {
-      const resultado = await pagarPedido(pedidoCreado.id, datos)
+
+      const resultado = await pagarPedido(
+        pedidoCreado.id,
+        datos
+      )
+
       setPedidoPagado(resultado)
-      // Solo si el pago se aprobó se vacía el carrito
-      if (resultado.estado === 'CONFIRMADO') vaciar()
+
+      if (resultado.estado === 'CONFIRMADO') {
+        vaciar()
+      }
+
     } catch (e) {
+
       setError(obtenerMensajeError(e))
+
     } finally {
+
+      procesandoRef.current = false
       setEnviando(false)
+
     }
   }
 
-  // Si el pago se rechazó, vuelvo al resumen para intentar otra vez
-  // (el carrito sigue igual porque no lo vacié)
+  // REINTENTAR COMPRA
   const intentarDeNuevo = () => {
     setPedidoCreado(null)
     setPedidoPagado(null)
     setError(null)
   }
 
-  // 1a) Pago aprobado: comprobante
+  // PAGO APROBADO
   if (pedidoPagado?.estado === 'CONFIRMADO') {
+
     return (
       <main className="container py-5">
-        <div className="bg-white rounded-4 shadow-sm p-5 text-center">
+
+        <div className="checkout-confirmacion bg-white rounded-4 shadow-sm p-5 text-center">
+
           <i className="bi bi-check-circle-fill text-success display-4"></i>
-          <h1 className="fw-bold mt-3">¡Pago aprobado! Pedido #{pedidoPagado.id} confirmado 🎈</h1>
+
+          <h1 className="fw-bold mt-3">
+            ¡Compra realizada con éxito!
+          </h1>
+
+          <p className="text-muted">
+            Tu pedido #{pedidoPagado.id} ha sido confirmado.
+          </p>
+
           {!!pedidoPagado.descuento && (
-            <p className="text-success mb-1">
-              Descuento {pedidoPagado.codigoCupon}: −{formatearPrecio(pedidoPagado.descuento)}
+            <p className="text-success">
+              Descuento {pedidoPagado.codigoCupon}:{' '}
+              −{formatearPrecio(pedidoPagado.descuento)}
             </p>
           )}
-          <p className="text-muted mb-1">Total pagado: {formatearPrecio(pedidoPagado.total)}</p>
-          <p className="text-muted">Se enviará a: {pedidoPagado.direccionEntrega}</p>
-          <div className="d-flex flex-column flex-sm-row justify-content-center gap-3 mt-3">
-            <Link to="/perfil" className="btn btn-outline-secondary">
+
+          <p className="fs-4 fw-bold text-rosa">
+            Total pagado: {formatearPrecio(pedidoPagado.total)}
+          </p>
+
+          <p className="text-muted">
+            Dirección de entrega:
+          </p>
+
+          <p className="fw-semibold">
+            {pedidoPagado.direccionEntrega}
+          </p>
+
+          <div className="d-flex flex-wrap justify-content-center gap-3 mt-4">
+
+            <Link
+              to="/perfil"
+              className="btn btn-outline-secondary"
+            >
               Ver mis compras
             </Link>
-            <Link to="/coleccion" className="btn btn-rosa">
+
+            <Link
+              to="/coleccion"
+              className="btn btn-rosa"
+            >
               Seguir comprando
             </Link>
+
           </div>
+
         </div>
       </main>
     )
   }
 
-  // 1b) Pago rechazado: el pedido quedó cancelado
+  // PAGO RECHAZADO
   if (pedidoPagado?.estado === 'CANCELADO') {
+
     return (
       <main className="container py-5">
+
         <div className="bg-white rounded-4 shadow-sm p-5 text-center">
+
           <i className="bi bi-x-circle-fill text-danger display-4"></i>
-          <h1 className="fw-bold mt-3">Pago rechazado</h1>
+
+          <h1 className="fw-bold mt-3">
+            Pago rechazado
+          </h1>
+
           <p className="text-muted">
-            El banco rechazó la tarjeta, así que el pedido #{pedidoPagado.id} quedó anulado.
-            <br />
-            No se hizo ningún cobro y tu carrito sigue guardado.
+            Tu pedido #{pedidoPagado.id} fue cancelado.
+            No se realizó ningún cobro y tu carrito
+            permanece guardado.
           </p>
-          <button type="button" className="btn btn-rosa mt-2" onClick={intentarDeNuevo}>
-            Intentar de nuevo
+
+          <button
+            type="button"
+            className="btn btn-rosa"
+            onClick={intentarDeNuevo}
+          >
+            Intentar nuevamente
           </button>
+
         </div>
+
       </main>
     )
   }
 
-  // 1c) Pedido creado, falta pagar
+  // FORMULARIO DE PAGO
   if (pedidoCreado) {
+
     return (
-      <FormularioPago pedido={pedidoCreado} procesando={enviando} error={error} onPagar={pagar} />
+      <FormularioPago
+        pedido={pedidoCreado}
+        procesando={enviando}
+        error={error}
+        onPagar={pagar}
+      />
     )
   }
 
-  // 2) Carrito vacío
+  // CARRITO VACÍO
   if (items.length === 0) {
+
     return (
-      <main className="container py-5">
-        <div className="bg-white rounded-4 shadow-sm p-5 text-center">
-          <i className="bi bi-bag fs-1 text-muted"></i>
-          <h1 className="fw-bold mt-3">Tu carrito está vacío</h1>
-          <Link to="/coleccion" className="btn btn-rosa mt-3">
-            Ver colección
-          </Link>
-        </div>
+      <main className="container py-5 text-center">
+
+        <i className="bi bi-bag fs-1 text-muted"></i>
+
+        <h1 className="fw-bold mt-3">
+          Tu carrito está vacío
+        </h1>
+
+        <Link
+          to="/coleccion"
+          className="btn btn-rosa mt-3"
+        >
+          Explorar productos
+        </Link>
+
       </main>
     )
   }
 
-  // 3) Sin sesión: hay que ingresar para comprar
+  // SIN SESIÓN
   if (!usuario) {
+
     return (
-      <main className="container py-5">
-        <div className="bg-white rounded-4 shadow-sm p-5 text-center">
-          <i className="bi bi-person-lock fs-1 text-muted"></i>
-          <h1 className="fw-bold mt-3">Inicia sesión para comprar</h1>
-          <p className="text-muted">Tu carrito se mantiene guardado.</p>
-          <div className="d-flex flex-column flex-sm-row justify-content-center gap-3 mt-3">
-            <Link to="/ingresar" className="btn btn-rosa">
-              Iniciar sesión
-            </Link>
-            <Link to="/registro" className="btn btn-outline-secondary">
-              Crear cuenta
-            </Link>
-          </div>
+      <main className="container py-5 text-center">
+
+        <i className="bi bi-person-lock fs-1 text-muted"></i>
+
+        <h1 className="fw-bold mt-3">
+          Inicia sesión para comprar
+        </h1>
+
+        <p className="text-muted">
+          Tu carrito se mantiene guardado.
+        </p>
+
+        <div className="d-flex justify-content-center gap-3">
+
+          <Link to="/ingresar" className="btn btn-rosa">
+            Iniciar sesión
+          </Link>
+
+          <Link
+            to="/registro"
+            className="btn btn-outline-secondary"
+          >
+            Crear cuenta
+          </Link>
+
         </div>
+
       </main>
     )
   }
 
-  // 4) Formulario de compra
+  // CHECKOUT PRINCIPAL
   return (
-    <main className="container py-5">
-      <div className="bg-white rounded-4 shadow-sm p-4">
-        <h1 className="fw-bold mb-4">Finalizar compra</h1>
+    <main className="container py-5 vdg-checkout">
 
-        <div className="row g-4">
-          {/* Dirección de entrega (ms_direccion) */}
-          <section className="col-lg-7">
-            <h5 className="fw-bold mb-3">
-              <i className="bi bi-geo-alt me-2"></i>
-              Dirección de entrega
-            </h5>
+      {/* NAVEGACIÓN */}
+      <nav aria-label="breadcrumb">
+        <ol className="breadcrumb">
+
+          <li className="breadcrumb-item">
+            <Link to="/">Inicio</Link>
+          </li>
+
+          <li className="breadcrumb-item">
+            <Link to="/carrito">Mi carrito</Link>
+          </li>
+
+          <li
+            className="breadcrumb-item active"
+            aria-current="page"
+          >
+            Finalizar compra
+          </li>
+
+        </ol>
+      </nav>
+
+      <h1 className="fw-bold mb-4">
+        Finalizar compra
+      </h1>
+
+      {/* ETAPAS */}
+      <div className="checkout-pasos d-flex flex-wrap gap-3 mb-4">
+
+        <span className="text-rosa fw-bold">
+          1. Entrega
+        </span>
+
+        <i className="bi bi-chevron-right"></i>
+
+        <span className="text-muted">
+          2. Pago
+        </span>
+
+        <i className="bi bi-chevron-right"></i>
+
+        <span className="text-muted">
+          3. Confirmación
+        </span>
+
+      </div>
+
+      <div className="row g-4">
+
+        {/* DATOS DE ENTREGA */}
+        <section className="col-lg-7">
+
+          <div className="card border rounded-4 p-4 checkout-entrega">
+
+            <h4 className="fw-bold mb-3">
+              <i className="bi bi-geo-alt text-rosa me-2"></i>
+              Datos de entrega
+            </h4>
+
+            <p className="text-muted">
+              Indícanos dónde quieres recibir tu pedido.
+            </p>
 
             {direcciones.cargando && (
-              <div className="spinner-border text-rosa" role="status"></div>
+              <div className="text-center py-4">
+                <div
+                  className="spinner-border text-rosa"
+                  role="status"
+                />
+                <p className="text-muted mt-2">
+                  Cargando direcciones...
+                </p>
+              </div>
             )}
 
             {direcciones.error && (
-              <div className="alert alert-danger">{direcciones.error}</div>
+              <div className="alert alert-danger">
+                {direcciones.error}
+
+                <button
+                  type="button"
+                  className="btn btn-outline-danger d-block mt-2"
+                  onClick={() => window.location.reload()}
+                >
+                  Reintentar
+                </button>
+              </div>
             )}
 
-            {!direcciones.cargando && !direcciones.error && direcciones.datos.length === 0 && (
-              <p className="text-muted">No tienes direcciones registradas.</p>
-            )}
+            {!direcciones.cargando && !direcciones.error && (
 
-            {direcciones.datos.map((d) => (
-              <label
-                key={d.id}
-                className={`card p-3 mb-3 ${direccionId === d.id ? 'border-rosa border-2' : ''}`}
-                htmlFor={`direccion-${d.id}`}
-              >
-                <div className="form-check">
-                  <input
-                    className="form-check-input"
-                    type="radio"
-                    name="direccion"
-                    id={`direccion-${d.id}`}
-                    checked={direccionId === d.id}
-                    onChange={() => setDireccionElegida(d.id)}
-                  />
-                  <span className="fw-semibold">
-                    {d.calle} {d.numero}
-                    {d.departamento ? `, ${d.departamento}` : ''}
-                  </span>
-                  {d.predeterminada && (
-                    <span className="badge bg-rosa ms-2">Predeterminada</span>
-                  )}
-                  <div className="small text-muted">
-                    {textoUbicacion(d.comuna, d.ciudad, d.region)}
-                  </div>
-                </div>
-              </label>
-            ))}
-          </section>
+              <fieldset disabled={enviando}>
 
-          {/* Resumen del carrito */}
-          <section className="col-lg-5">
-            <div className="border rounded-4 p-4">
-              <h5 className="fw-bold mb-3">Resumen del pedido</h5>
+                {/* ELEGIR TIPO DE DIRECCIÓN */}
+                {listaDirecciones.length > 0 && (
+                  <div className="mb-4">
 
-              <ul className="list-unstyled mb-3">
-                {items.map(({ producto, cantidad }) => (
-                  <li key={producto.id} className="d-flex justify-content-between small mb-2">
-                    <span>
-                      {producto.nombre} × {cantidad}
-                    </span>
-                    <span>{formatearPrecio(producto.precio * cantidad)}</span>
-                  </li>
-                ))}
-              </ul>
+                    <div className="form-check mb-3">
 
-              <CampoCupon cupon={cupon} onAplicar={setCupon} onQuitar={() => setCupon(null)} />
+                      <input
+                        type="radio"
+                        className="form-check-input"
+                        name="tipoDireccion"
+                        id="direccionGuardada"
+                        checked={!mostrarFormulario}
+                        onChange={() => {
+                          setUsarNuevaDireccion(false)
+                          setError(null)
+                        }}
+                      />
 
-              <div className="border-top pt-3">
-                <div className="d-flex justify-content-between small">
-                  <span>Subtotal</span>
-                  <span>{formatearPrecio(total)}</span>
-                </div>
-                {cupon && (
-                  <div className="d-flex justify-content-between small text-success">
-                    <span>Descuento ({cupon.codigo})</span>
-                    <span>−{formatearPrecio(descuento)}</span>
+                      <label
+                        className="form-check-label"
+                        htmlFor="direccionGuardada"
+                      >
+                        Utilizar una dirección guardada
+                      </label>
+
+                    </div>
+
+                    <div className="form-check">
+
+                      <input
+                        type="radio"
+                        className="form-check-input"
+                        name="tipoDireccion"
+                        id="direccionNueva"
+                        checked={mostrarFormulario}
+                        onChange={() => {
+                          setUsarNuevaDireccion(true)
+                          setError(null)
+                        }}
+                      />
+
+                      <label
+                        className="form-check-label"
+                        htmlFor="direccionNueva"
+                      >
+                        Ingresar una nueva dirección
+                      </label>
+
+                    </div>
+
                   </div>
                 )}
-                <div className="d-flex justify-content-between mt-2">
-                  <span className="fw-semibold">Total</span>
-                  <strong className="fs-5">{formatearPrecio(totalConDescuento)}</strong>
-                </div>
+
+                {/* DIRECCIONES EXISTENTES */}
+                {!mostrarFormulario && (
+                  <div>
+
+                    <h6 className="fw-bold mb-3">
+                      Selecciona tu dirección
+                    </h6>
+
+                    {listaDirecciones.map((d) => (
+
+                      <label
+                        key={d.id}
+                        className={`card p-3 mb-3 checkout-direccion ${
+                          direccionId === d.id
+                            ? 'border-rosa border-2'
+                            : ''
+                        }`}
+                        htmlFor={`direccion-${d.id}`}
+                      >
+
+                        <div className="form-check">
+
+                          <input
+                            className="form-check-input"
+                            type="radio"
+                            name="direccion"
+                            id={`direccion-${d.id}`}
+                            checked={direccionId === d.id}
+                            onChange={() =>
+                              setDireccionElegida(d.id)
+                            }
+                          />
+
+                          <span className="fw-semibold">
+                            {d.calle} {d.numero}
+                            {d.departamento
+                              ? `, ${d.departamento}`
+                              : ''}
+                          </span>
+
+                          {d.predeterminada && (
+                            <span className="badge bg-rosa ms-2">
+                              Predeterminada
+                            </span>
+                          )}
+
+                          <div className="small text-muted mt-1">
+                            {textoUbicacion(
+                              d.comuna,
+                              d.ciudad,
+                              d.region
+                            )}
+                          </div>
+
+                          {d.referencia && (
+                            <small className="text-muted">
+                              Referencia: {d.referencia}
+                            </small>
+                          )}
+
+                        </div>
+
+                      </label>
+
+                    ))}
+
+                  </div>
+                )}
+
+                {/* FORMULARIO NUEVA DIRECCIÓN */}
+                {mostrarFormulario && (
+
+                  <div className="row g-3">
+
+                    <div className="col-12">
+
+                      <label
+                        className="form-label"
+                        htmlFor="entregaCalle"
+                      >
+                        Calle o avenida *
+                      </label>
+
+                      <input
+                        id="entregaCalle"
+                        type="text"
+                        className="form-control"
+                        placeholder="Ej. Avenida Principal"
+                        autoComplete="address-line1"
+                        value={datosDireccion.calle}
+                        onChange={(e) =>
+                          cambiarCampo('calle', e.target.value)
+                        }
+                      />
+
+                    </div>
+
+                    <div className="col-md-6">
+
+                      <label
+                        className="form-label"
+                        htmlFor="entregaNumero"
+                      >
+                        Número *
+                      </label>
+
+                      <input
+                        id="entregaNumero"
+                        type="text"
+                        className="form-control"
+                        placeholder="Ej. 123"
+                        value={datosDireccion.numero}
+                        onChange={(e) =>
+                          cambiarCampo('numero', e.target.value)
+                        }
+                      />
+
+                    </div>
+
+                    <div className="col-md-6">
+
+                      <label
+                        className="form-label"
+                        htmlFor="entregaDepartamento"
+                      >
+                        Departamento / Casa
+                      </label>
+
+                      <input
+                        id="entregaDepartamento"
+                        type="text"
+                        className="form-control"
+                        placeholder="Opcional"
+                        autoComplete="address-line2"
+                        value={datosDireccion.departamento ?? ''}
+                        onChange={(e) =>
+                          cambiarCampo(
+                            'departamento',
+                            e.target.value
+                          )
+                        }
+                      />
+
+                    </div>
+
+                    {/* REGIÓN */}
+                    <div className="col-12">
+
+                      <label
+                        className="form-label"
+                        htmlFor="entregaRegion"
+                      >
+                        Región *
+                      </label>
+
+                      <select
+                        id="entregaRegion"
+                        className="form-select"
+                        value={datosDireccion.region}
+                        onChange={(e) =>
+                          cambiarRegion(e.target.value)
+                        }
+                      >
+
+                        <option value="">
+                          Selecciona tu región
+                        </option>
+
+                        {regiones.map((region) => (
+                          <option key={region} value={region}>
+                            {region}
+                          </option>
+                        ))}
+
+                      </select>
+
+                    </div>
+
+                    {/* COMUNA */}
+                    <div className="col-md-6">
+
+                      <label
+                        className="form-label"
+                        htmlFor="entregaComuna"
+                      >
+                        Comuna *
+                      </label>
+
+                      <select
+                        id="entregaComuna"
+                        className="form-select"
+                        disabled={!datosDireccion.region}
+                        value={datosDireccion.comuna}
+                        onChange={(e) =>
+                          cambiarCampo('comuna', e.target.value)
+                        }
+                      >
+
+                        <option value="">
+                          Selecciona tu comuna
+                        </option>
+
+                        {comunas.map((comuna) => (
+                          <option key={comuna} value={comuna}>
+                            {comuna}
+                          </option>
+                        ))}
+
+                      </select>
+
+                    </div>
+
+                    {/* CIUDAD */}
+                    <div className="col-md-6">
+
+                      <label
+                        className="form-label"
+                        htmlFor="entregaCiudad"
+                      >
+                        Ciudad *
+                      </label>
+
+                      <input
+                        id="entregaCiudad"
+                        type="text"
+                        className="form-control"
+                        placeholder="Ingresa tu ciudad"
+                        value={datosDireccion.ciudad}
+                        onChange={(e) =>
+                          cambiarCampo('ciudad', e.target.value)
+                        }
+                      />
+
+                    </div>
+
+                    {/* REFERENCIA */}
+                    <div className="col-12">
+
+                      <label
+                        className="form-label"
+                        htmlFor="entregaReferencia"
+                      >
+                        Referencia de entrega
+                      </label>
+
+                      <textarea
+                        id="entregaReferencia"
+                        className="form-control"
+                        rows={3}
+                        placeholder="Indicaciones adicionales para encontrar tu domicilio..."
+                        value={datosDireccion.referencia ?? ''}
+                        onChange={(e) =>
+                          cambiarCampo(
+                            'referencia',
+                            e.target.value
+                          )
+                        }
+                      />
+
+                    </div>
+
+                    {/* GUARDADO AUTOMÁTICO */}
+                    <div className="col-12">
+
+                      <div className="alert alert-light border mb-3">
+
+                        <i className="bi bi-check-circle text-success me-2"></i>
+
+                        Esta dirección se guardará automáticamente
+                        en tu cuenta al continuar al pago.
+
+                      </div>
+
+                      <div className="form-check">
+
+                        <input
+                          id="direccionPredeterminada"
+                          type="checkbox"
+                          className="form-check-input"
+                          checked={
+                            listaDirecciones.length === 0 ||
+                            predeterminada
+                          }
+                          disabled={listaDirecciones.length === 0}
+                          onChange={(e) =>
+                            setPredeterminada(e.target.checked)
+                          }
+                        />
+
+                        <label
+                          className="form-check-label"
+                          htmlFor="direccionPredeterminada"
+                        >
+                          Establecer como dirección predeterminada
+                        </label>
+
+                      </div>
+
+                      <small className="text-muted d-block mt-2">
+                        * Campos obligatorios
+                      </small>
+
+                    </div>
+
+                  </div>
+                )}
+
+              </fieldset>
+            )}
+
+          </div>
+
+        </section>
+
+        {/* RESUMEN DEL PEDIDO */}
+        <aside className="col-lg-5">
+
+          <div className="card border rounded-4 p-4 checkout-resumen">
+
+            <h4 className="fw-bold mb-4">
+              Resumen del pedido
+            </h4>
+
+            <ul className="list-unstyled">
+
+              {items.map(({ producto, cantidad }) => (
+
+                <li
+                  key={producto.id}
+                  className="d-flex align-items-start gap-3 border-bottom pb-3 mb-3"
+                >
+
+                  <img
+                    src={producto.imagen}
+                    alt={producto.nombre}
+                    width={60}
+                    height={60}
+                    className="rounded object-fit-cover"
+                  />
+
+                  <div className="flex-grow-1">
+
+                    <p className="fw-semibold small mb-1">
+                      {producto.nombre}
+                    </p>
+
+                    <small className="text-muted">
+                      Cantidad: {cantidad}
+                    </small>
+
+                    {producto.stock !== undefined && (
+                      <small
+                        className={`d-block ${
+                          producto.stock >= cantidad &&
+                          producto.disponible
+                            ? 'text-success'
+                            : 'text-danger'
+                        }`}
+                      >
+                        Stock disponible: {producto.stock}
+                      </small>
+                    )}
+
+                  </div>
+
+                  <strong className="small">
+                    {formatearPrecio(
+                      producto.precio * cantidad
+                    )}
+                  </strong>
+
+                </li>
+              ))}
+
+            </ul>
+
+            {/* CUPÓN */}
+            <fieldset disabled={enviando}>
+
+              <CampoCupon
+                cupon={cupon}
+                onAplicar={setCupon}
+                onQuitar={() => setCupon(null)}
+              />
+
+            </fieldset>
+
+            {/* TOTALES */}
+            <div className="border-top pt-3 mt-3">
+
+              <div className="d-flex justify-content-between mb-3">
+                <span>Subtotal</span>
+
+                <strong>
+                  {formatearPrecio(total)}
+                </strong>
               </div>
 
-              {error && (
-                <div className="alert alert-danger mt-3 mb-0" role="alert">
-                  <i className="bi bi-exclamation-triangle me-2"></i>
-                  {error}
+              {cupon && (
+                <div className="d-flex justify-content-between text-success mb-3">
+
+                  <span>
+                    Descuento ({cupon.codigo})
+                  </span>
+
+                  <span>
+                    −{formatearPrecio(descuento)}
+                  </span>
+
                 </div>
               )}
 
-              <button
-                type="button"
-                className="btn btn-rosa w-100 mt-3"
-                disabled={direccionId === null || enviando}
-                onClick={confirmarPedido}
-              >
-                {enviando ? 'Creando pedido...' : 'Continuar al pago'}
-              </button>
+              <hr />
+
+              <div className="d-flex justify-content-between align-items-center">
+
+                <span className="fw-bold">
+                  Total
+                </span>
+
+                <strong className="fs-3 text-rosa">
+                  {formatearPrecio(totalConDescuento)}
+                </strong>
+
+              </div>
+
             </div>
-          </section>
-        </div>
+
+            {/* MENSAJES */}
+            {error && (
+              <div
+                className="alert alert-danger mt-3"
+                role="alert"
+              >
+                <i className="bi bi-exclamation-triangle me-2"></i>
+                {error}
+              </div>
+            )}
+
+            {compraBloqueada && (
+              <div
+                className="alert alert-warning mt-3"
+                role="alert"
+              >
+                El stock guardado en tu carrito podría ser insuficiente.
+                Se comprobarán las existencias actuales antes de crear el pedido.
+
+                <Link to="/carrito" className="d-block mt-2">
+                  Revisar carrito
+                </Link>
+
+              </div>
+            )}
+
+            {/* CONTINUAR AL PAGO */}
+            <button
+              type="button"
+              className="btn btn-rosa w-100 py-3 mt-4 fw-semibold"
+              disabled={
+                enviando ||
+                direcciones.cargando ||
+                !!direcciones.error ||
+                (
+                  mostrarFormulario
+                    ? !direccionCompleta
+                    : direccionId === null
+                )
+              }
+              onClick={confirmarPedido}
+            >
+
+              {enviando ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2"></span>
+                  Procesando pedido...
+                </>
+              ) : (
+                <>
+                  Continuar al pago
+                  <i className="bi bi-arrow-right ms-2"></i>
+                </>
+              )}
+
+            </button>
+
+            <Link
+              to="/carrito"
+              className="btn btn-outline-secondary w-100 mt-2"
+            >
+              Volver al carrito
+            </Link>
+
+            <p className="text-muted text-center small mt-3 mb-0">
+              <i className="bi bi-lock me-1"></i>
+              Pago simulado — Proyecto académico
+            </p>
+
+          </div>
+
+        </aside>
+
       </div>
+
     </main>
   )
 }

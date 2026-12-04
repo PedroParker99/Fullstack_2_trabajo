@@ -1,0 +1,54 @@
+const CLAVE_FAVORITOS = 'villa-del-globo-favoritos'
+
+export const EVENTO_FAVORITOS = 'favoritos-actualizados'
+
+// Clave independiente para cada usuario
+const obtenerClave = (usuarioId: number | null): string =>
+  `${CLAVE_FAVORITOS}-${usuarioId ?? 'invitado'}`
+
+// Recuperar favoritos guardados
+export function obtenerFavoritos(usuarioId: number | null): number[] {
+  try {
+    const datos = localStorage.getItem(obtenerClave(usuarioId))
+    const favoritos = datos ? JSON.parse(datos) : []
+
+    return Array.isArray(favoritos)
+      ? favoritos.filter(
+          (id): id is number =>
+            Number.isInteger(id) && id > 0
+        )
+      : []
+  } catch {
+    return []
+  }
+}
+
+// Guardar favoritos
+export function guardarFavoritos(
+  usuarioId: number | null,
+  favoritos: number[]
+): void {
+  localStorage.setItem(
+    obtenerClave(usuarioId),
+    JSON.stringify(favoritos)
+  )
+
+  window.dispatchEvent(new Event(EVENTO_FAVORITOS))
+}
+
+// Agregar o quitar un producto
+export function alternarFavorito(
+  usuarioId: number | null,
+  productoId: number
+): number[] {
+
+  const favoritos = obtenerFavoritos(usuarioId)
+
+  const actualizados = favoritos.includes(productoId)
+    ? favoritos.filter((id) => id !== productoId)
+    : [...favoritos, productoId]
+
+  guardarFavoritos(usuarioId, actualizados)
+
+  return actualizados
+}

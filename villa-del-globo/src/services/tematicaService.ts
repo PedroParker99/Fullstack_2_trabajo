@@ -27,10 +27,39 @@ const tematicas: TematicaDestacada[] = [
 ]
 
 // Temáticas del mega-menú "Nuestra tienda", en 3 columnas.
+
 const tematicasMenu: string[][] = [
-  ['Among Us', 'Baby Shark', 'Barbie', 'Bluey', 'Bob Esponja', 'Cars', 'Cinnamonroll', 'Circo Digital'],
-  ['Dragon Ball', 'Dinosaurio', 'FNAF', 'Frozen', 'Guerreras K-pop', 'Hello Kitty', 'Intensamente', 'Kuromi'],
-  ['Mario Bros', 'Masha', 'Merlina', 'Mickey Mouse', 'Minecraft', 'Minions', 'Minnie Mouse'],
+  [
+    'Among Us',
+    'Baby Shark',
+    'Barbie',
+    'Bluey',
+    'Bob Esponja',
+    'Cars',
+    'Cinnamonroll',
+    'Circo Digital',
+    'Dinosaurio',
+  ],
+  [
+    'Dragon Ball',
+    'FNAF',
+    'Frozen',
+    'Guerreras K-pop',
+    'Hello Kitty',
+    'Intensamente',
+    'Kuromi',
+    'Mario Bros',
+  ],
+  [
+    'Masha',
+    'Merlina',
+    'Mickey Mouse',
+    'Minecraft',
+    'Minions',
+    'Minnie Mouse',
+    'Spiderman',
+    'Toy Story',
+  ],
 ]
 
 // Textos propios de algunas temáticas (los de bluey.html y minecraft.html).

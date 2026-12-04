@@ -1,52 +1,109 @@
 import type { Producto } from '../models/Producto'
 import { formatearPrecio } from '../utils/formato'
-import { useCarrito } from "../hooks/useCarrito";
+import { useCarrito } from '../hooks/useCarrito'
 
 interface ProductCardProps {
   producto: Producto
 }
 
 function ProductCard({ producto }: ProductCardProps) {
-  const { nombre, precio, precioAnterior, imagen, disponible } = producto
-  const { agregar } = useCarrito();
+  const {
+    nombre,
+    precio,
+    precioAnterior,
+    imagen,
+    disponible,
+    stock
+  } = producto
+
+  const { agregar } = useCarrito()
 
   const descuento = precioAnterior
     ? Math.round(((precioAnterior - precio) / precioAnterior) * 100)
     : 0
 
+  const stockBajo = stock !== undefined && stock > 0 && stock <= 5
+
   return (
     <article className="card h-100 card-producto producto-card shadow-sm">
+
+      {/* DESCUENTO */}
       {descuento > 0 && (
         <span className="badge bg-danger position-absolute m-2">
           Ahorras {descuento}%
         </span>
       )}
-      <img src={imagen} className="card-img-top" alt={nombre} />
+
+      {/* IMAGEN */}
+      <div className="producto-imagen">
+        <img
+          src={imagen}
+          className="card-img-top"
+          alt={nombre}
+          loading="lazy"
+        />
+      </div>
 
       <div className="card-body d-flex flex-column">
-        <h6 className="card-title">{nombre}</h6>
 
-        <p className="mb-3">
-          {precioAnterior && (
-            <span className="text-decoration-line-through text-muted">
-              {formatearPrecio(precioAnterior)}
+        {/* NOMBRE */}
+        <h6 className="card-title fw-bold mb-3">
+          {nombre}
+        </h6>
+
+        <div className="mt-auto">
+
+          {/* PRECIO */}
+          <p className="mb-3">
+            {descuento > 0 && precioAnterior && (
+              <span className="text-decoration-line-through text-muted me-2">
+                {formatearPrecio(precioAnterior)}
+              </span>
+            )}
+
+            <span className="text-rosa fw-bold fs-4">
+              {formatearPrecio(precio)}
             </span>
-          )}
-          <span className={precioAnterior ? 'text-danger fw-bold ms-2 fs-5' : 'fw-bold fs-5'}>
-            {formatearPrecio(precio)}
-          </span>
-        </p>
+          </p>
 
-        {disponible ? (
-          <button type="button" className="btn btn-rosa mt-auto" onClick={() => agregar(producto)}>
+          {/* DISPONIBILIDAD */}
+          {!disponible ? (
+            <p className="text-danger small fw-semibold mb-2">
+              <i className="bi bi-x-circle-fill me-2"></i>
+              Producto agotado
+            </p>
+          ) : stockBajo ? (
+            <p className="text-warning small fw-semibold mb-2">
+              <i className="bi bi-exclamation-triangle-fill me-2"></i>
+              ¡Solo quedan {stock} unidades!
+            </p>
+          ) : (
+            <p className="text-success small fw-semibold mb-2">
+              <i className="bi bi-check-circle-fill me-2"></i>
+              En existencia
+            </p>
+          )}
+
+          {/* STOCK REAL */}
+          {stock !== undefined && (
+            <p className="text-muted small mb-3">
+              <i className="bi bi-box-seam me-2"></i>
+              Stock disponible: <strong>{stock}</strong>
+            </p>
+          )}
+
+          {/* BOTÓN CARRITO */}
+          <button
+            type="button"
+            className={`btn ${disponible ? 'btn-rosa' : 'btn-secondary'} w-100 rounded-3 py-2`}
+            disabled={!disponible}
+            onClick={() => agregar(producto)}
+          >
             <i className="bi bi-bag-plus me-2"></i>
-            Añadir al carrito
+            {disponible ? 'Añadir al carrito' : 'Agotado'}
           </button>
-        ) : (
-          <button type="button" className="btn btn-secondary mt-auto" disabled>
-            Agotado
-          </button>
-        )}
+
+        </div>
       </div>
     </article>
   )

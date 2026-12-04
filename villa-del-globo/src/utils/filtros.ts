@@ -2,51 +2,95 @@ import type { Filtros, OrdenProductos } from '../models/Filtros'
 import type { Producto } from '../models/Producto'
 import { normalizarTexto } from './texto'
 
-// Si el valor está en la lista lo quita; si no está, lo agrega.
-// Sirve para marcar y desmarcar checkboxes.
+// Marcar y desmarcar filtros
 export const alternar = <T>(lista: T[], valor: T): T[] =>
-  lista.includes(valor) ? lista.filter((item) => item !== valor) : [...lista, valor]
+  lista.includes(valor)
+    ? lista.filter((item) => item !== valor)
+    : [...lista, valor]
 
-// Devuelve solo los productos que cumplen la búsqueda y todos los filtros.
+// Filtrar productos
 export const filtrarProductos = (
   productos: Producto[],
   busqueda: string,
   filtros: Filtros
 ): Producto[] => {
-  const textoBuscado = normalizarTexto(busqueda.trim())
+
+  const palabras = normalizarTexto(busqueda.trim())
+    .split(/\s+/)
+    .filter(Boolean)
 
   return productos.filter((producto) => {
+
+    // Búsqueda por palabras
     const textoProducto = normalizarTexto(
-      `${producto.nombre} ${producto.tematica} ${producto.categoria} ${producto.descripcion}`
+      `${producto.nombre}
+       ${producto.tematica}
+       ${producto.categoria}
+       ${producto.descripcion}`
     )
-    const cumpleBusqueda = textoProducto.includes(textoBuscado)
 
+    const cumpleBusqueda = palabras.every(
+      (palabra) => textoProducto.includes(palabra)
+    )
+
+    // Categorías
     const cumpleCategoria =
-      filtros.categorias.length === 0 || filtros.categorias.includes(producto.categoria)
+      filtros.categorias.length === 0 ||
+      filtros.categorias.includes(producto.categoria)
 
-    const estado = producto.disponible ? 'disponible' : 'agotado'
+    // Disponibilidad y stock
+    const tieneStock =
+      producto.stock !== undefined
+        ? producto.stock > 0
+        : producto.disponible
+
+    const estado = tieneStock
+      ? 'disponible'
+      : 'agotado'
+
     const cumpleDisponibilidad =
-      filtros.disponibilidad.length === 0 || filtros.disponibilidad.includes(estado)
+      filtros.disponibilidad.length === 0 ||
+      filtros.disponibilidad.includes(estado)
 
+    // Rango de precios
     const cumplePrecio =
-      producto.precio >= filtros.precioMinimo && producto.precio <= filtros.precioMaximo
+      producto.precio >= filtros.precioMinimo &&
+      producto.precio <= filtros.precioMaximo
 
-    return cumpleBusqueda && cumpleCategoria && cumpleDisponibilidad && cumplePrecio
+    return (
+      cumpleBusqueda &&
+      cumpleCategoria &&
+      cumpleDisponibilidad &&
+      cumplePrecio
+    )
   })
 }
 
-// Devuelve una copia de la lista ordenada según la opción elegida.
-export const ordenarProductos = (productos: Producto[], orden: OrdenProductos): Producto[] => {
+// Ordenar productos
+export const ordenarProductos = (
+  productos: Producto[],
+  orden: OrdenProductos
+): Producto[] => {
+
   const copia = [...productos]
 
   switch (orden) {
+
     case 'precio-asc':
       return copia.sort((a, b) => a.precio - b.precio)
+
     case 'precio-desc':
       return copia.sort((a, b) => b.precio - a.precio)
+
     case 'nombre':
-      return copia.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      return copia.sort((a, b) =>
+        a.nombre.localeCompare(b.nombre, 'es')
+      )
+
     case 'caracteristicas':
       return copia.sort((a, b) => a.id - b.id)
+
+    default:
+      return copia
   }
 }

@@ -6,44 +6,100 @@ interface SeccionTematicaProps {
 }
 
 function SeccionTematica({ tematica }: SeccionTematicaProps) {
-  const { nombre, descripcion, imagen, ruta, color, imagenIzquierda, articulos } = tematica
 
-  const ordenImagen = imagenIzquierda ? 'order-md-1' : 'order-md-2'
-  const ordenTexto = imagenIzquierda ? 'order-md-2' : 'order-md-1'
+  const {
+    nombre,
+    descripcion,
+    imagen,
+    ruta,
+    imagenIzquierda,
+    articulos
+  } = tematica
+
+  const ordenImagen = imagenIzquierda
+    ? 'order-md-1'
+    : 'order-md-2'
+
+  const ordenTexto = imagenIzquierda
+    ? 'order-md-2'
+    : 'order-md-1'
 
   return (
-    <section className="container mb-5">
-      <div className="row align-items-center g-4 bg-light rounded p-4">
-        <div className={`col-md-5 ${ordenImagen}`}>
-          <img
-            src={imagen}
-            className="img-fluid rounded shadow-sm"
-            alt={`Temática ${nombre}`}
-          />
-        </div>
+    <section className="container vdg-tematica-seccion">
 
-        <div className={`col-md-7 ${ordenTexto}`}>
-          <span className={`badge bg-${color} mb-2`}>Temática destacada</span>
-          <h2 className="fw-bold">{nombre}</h2>
-          <p className="text-muted">{descripcion}</p>
+      <div className="vdg-tematica-destacada">
 
-          <div className="d-flex flex-wrap gap-2">
-            {articulos.map((articulo) => (
-              <a
-                href="#"
-                key={articulo}
-                className={`btn btn-outline-${color} rounded-pill`}
-              >
-                {articulo}
-              </a>
-            ))}
+        <div className="row g-0 align-items-center">
+
+          {/* IMAGEN */}
+
+          <div className={`col-md-5 ${ordenImagen}`}>
+
+            <div className="vdg-tematica-imagen">
+
+              <img
+                src={imagen}
+                alt={`Decoración de cumpleaños ${nombre}`}
+                loading="lazy"
+              />
+
+            </div>
+
           </div>
 
-          <Link to={ruta} className={`btn btn-${color} mt-4`}>
-            Ver todo de {nombre}
-          </Link>
+          {/* INFORMACIÓN */}
+
+          <div className={`col-md-7 ${ordenTexto}`}>
+
+            <div className="vdg-tematica-contenido">
+
+              <span className="vdg-tematica-etiqueta">
+                <i className="bi bi-stars me-2"></i>
+                TEMÁTICA DESTACADA
+              </span>
+
+              <h2>
+                Celebra con {nombre}
+              </h2>
+
+              <p className="vdg-tematica-descripcion">
+                {descripcion}
+              </p>
+
+              <h6 className="vdg-tematica-subtitulo">
+                Encuentra todo para tu fiesta:
+              </h6>
+
+              <div className="vdg-tematica-articulos">
+
+                {articulos.map((articulo) => (
+                  <span
+                    key={articulo}
+                    className="vdg-tematica-articulo"
+                  >
+                    <i className="bi bi-check-circle me-2"></i>
+                    {articulo}
+                  </span>
+                ))}
+
+              </div>
+
+              <Link
+                to={ruta}
+                className="vdg-btn-principal mt-4"
+              >
+                Ver todo de {nombre}
+                <i className="bi bi-arrow-right ms-2"></i>
+              </Link>
+
+            </div>
+
+          </div>
+
         </div>
+
       </div>
+
     </section>
   )
 }

@@ -1,78 +1,234 @@
-interface Enlace {
-  texto: string
-  ruta: string
-}
+import { Link } from 'react-router'
+import { useSesion } from '../hooks/useSesion'
 
-const enlaces: Enlace[] = [
-  { texto: 'Inicio', ruta: '#' },
-  { texto: 'Nuestra Tienda', ruta: '#' },
-  { texto: 'Packs Decoración', ruta: '#' },
-  { texto: 'Políticas de Envío', ruta: '#' },
-  { texto: 'Contacto', ruta: '#' },
+const enlacesTienda = [
+  { texto: 'Inicio', ruta: '/' },
+  { texto: 'Nuestra tienda', ruta: '/coleccion' },
+  { texto: 'Packs de decoración', ruta: '/packs' },
+  { texto: 'Carrito de compras', ruta: '/carrito' },
 ]
 
 function Footer() {
+
+  const { usuario } = useSesion()
+  const anio = new Date().getFullYear()
+
   return (
-    <footer className="bg-dark text-white pt-5 pb-3 mt-5">
-      <div className="container">
-        <div className="row g-4">
-          <div className="col-md-4">
-            <h5 className="fw-bold">🎈 Villa del Globo</h5>
-            <p className="text-secondary">
-              Todo lo que necesitas para tus fiestas: cotillón, decoración,
-              globos, disfraces y mucho más.
+    <footer
+      className="text-white mt-5"
+      style={{
+        backgroundColor: '#17469e',
+        borderTop: '5px solid #e6007e'
+      }}
+    >
+
+      <div className="container pt-5 pb-3">
+
+        <div className="row g-4 g-lg-5">
+
+          {/* IDENTIDAD DE LA TIENDA */}
+          <div className="col-12 col-md-6 col-lg-3">
+
+            <img
+              src="/img/Villa_del_Globo_Mark.avif"
+              alt="Villa del Globo"
+              className="bg-white rounded-3 p-2 mb-3"
+              style={{
+                width: '180px',
+                maxWidth: '100%',
+                height: 'auto'
+              }}
+            />
+
+            <p className="text-white-50 small lh-lg mb-3">
+              Todo lo que necesitas para crear celebraciones
+              inolvidables. Encuentra globos, cotillón,
+              decoración y tus personajes favoritos.
             </p>
+
+            <p className="small fw-semibold mb-0">
+              <i className="bi bi-balloon-heart me-2"></i>
+              ¡Celebra con Villa del Globo!
+            </p>
+
           </div>
 
-          <div className="col-md-4">
-            <h6 className="fw-bold">Tienda</h6>
-            <ul className="list-unstyled">
-              {enlaces.map((enlace) => (
-                <li key={enlace.texto}>
-                  <a href={enlace.ruta} className="link-light text-decoration-none">
+          {/* NUESTRA TIENDA */}
+          <div className="col-6 col-md-6 col-lg-3">
+
+            <h5 className="fw-bold mb-4">
+              Nuestra tienda
+            </h5>
+
+            <ul className="list-unstyled d-grid gap-3">
+
+              {enlacesTienda.map((enlace) => (
+                <li key={enlace.ruta}>
+
+                  <Link
+                    to={enlace.ruta}
+                    className="link-light text-decoration-none small"
+                  >
+                    <i className="bi bi-chevron-right me-2"></i>
                     {enlace.texto}
-                  </a>
+                  </Link>
+
                 </li>
               ))}
-            </ul>
-          </div>
 
-          <div className="col-md-4">
-            <h6 className="fw-bold">Contacto</h6>
-            <ul className="list-unstyled text-secondary">
-              <li>📞 9 7909 9900</li>
-              <li>✉️ villadelglobospa@gmail.com</li>
             </ul>
 
-            <div className="d-flex gap-3 mt-3">
-              <a
-                href="https://www.facebook.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link-light text-decoration-none fs-4"
-                aria-label="Facebook"
-              >
-                <i className="bi bi-facebook"></i>
-              </a>
-              <a
-                href="https://www.instagram.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link-light text-decoration-none fs-4"
-                aria-label="Instagram"
-              >
-                <i className="bi bi-instagram"></i>
-              </a>
-            </div>
           </div>
+
+          {/* MI CUENTA */}
+          <div className="col-6 col-md-6 col-lg-3">
+
+            <h5 className="fw-bold mb-4">
+              Mi cuenta
+            </h5>
+
+            <ul className="list-unstyled d-grid gap-3">
+
+              {usuario ? (
+                <li>
+                  <Link
+                    to="/perfil"
+                    className="link-light text-decoration-none small"
+                  >
+                    <i className="bi bi-person me-2"></i>
+                    Mi perfil
+                  </Link>
+                </li>
+              ) : (
+                <>
+
+                  <li>
+                    <Link
+                      to="/ingresar"
+                      className="link-light text-decoration-none small"
+                    >
+                      <i className="bi bi-person me-2"></i>
+                      Iniciar sesión
+                    </Link>
+                  </li>
+
+                  <li>
+                    <Link
+                      to="/registro"
+                      className="link-light text-decoration-none small"
+                    >
+                      <i className="bi bi-person-plus me-2"></i>
+                      Crear cuenta
+                    </Link>
+                  </li>
+
+                </>
+              )}
+
+              <li>
+                <Link
+                  to={usuario ? '/perfil' : '/ingresar'}
+                  className="link-light text-decoration-none small"
+                >
+                  <i className="bi bi-box-seam me-2"></i>
+                  Compras y direcciones
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/carrito"
+                  className="link-light text-decoration-none small"
+                >
+                  <i className="bi bi-bag me-2"></i>
+                  Mi carrito
+                </Link>
+              </li>
+
+            </ul>
+
+          </div>
+
+          {/* CONTACTO */}
+          <div className="col-12 col-md-6 col-lg-3">
+
+            <h5 className="fw-bold mb-4">
+              Contáctanos
+            </h5>
+
+            <ul className="list-unstyled d-grid gap-3">
+
+              <li>
+                <a
+                  href="tel:+56979099900"
+                  className="link-light text-decoration-none small"
+                >
+                  <i className="bi bi-telephone me-2"></i>
+                  +56 9 7909 9900
+                </a>
+              </li>
+
+              <li>
+                <a
+                  href="mailto:villadelglobospa@gmail.com"
+                  className="link-light text-decoration-none small text-break"
+                >
+                  <i className="bi bi-envelope me-2"></i>
+                  villadelglobospa@gmail.com
+                </a>
+              </li>
+
+              <li className="small">
+                <i className="bi bi-geo-alt me-2"></i>
+                Chile
+              </li>
+
+            </ul>
+
+            <a
+              href="https://wa.me/56979099900"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-rosa rounded-3 w-100 mt-2"
+            >
+              <i className="bi bi-whatsapp me-2"></i>
+              Escríbenos
+            </a>
+
+          </div>
+
         </div>
 
-        <hr className="border-secondary my-4" />
+        {/* INFORMACIÓN INFERIOR */}
+        <hr className="border-light opacity-25 my-4" />
 
-        <p className="text-center text-secondary mb-0">
-          &copy; 2026 Villa del Globo. Todos los derechos reservados.
-        </p>
+        <div className="row align-items-center g-3 pb-2">
+
+          <div className="col-md-7 text-center text-md-start">
+
+            <p className="small text-white-50 mb-0">
+              &copy; {anio} Villa del Globo.
+              Todos los derechos reservados.
+            </p>
+
+          </div>
+
+          <div className="col-md-5 text-center text-md-end">
+
+            <span className="small">
+
+              <i className="bi bi-heart-fill me-2"></i>
+
+              Creando momentos especiales
+
+            </span>
+
+          </div>
+
+        </div>
+
       </div>
+
     </footer>
   )
 }

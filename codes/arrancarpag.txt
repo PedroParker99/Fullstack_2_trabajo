@@ -1,0 +1,4 @@
+cd villa-del-globo
+npm.cmd run dev
+
+.\mvnw.cmd spring-boot:run

@@ -1,3 +1,12 @@
+/*
+ * HistorialCompras.tsx — "MIS COMPRAS" EN EL PERFIL
+ *
+ * Muestra los pedidos del cliente, del más nuevo al más antiguo.
+ * Tiene DOS componentes en el mismo archivo:
+ *   - TarjetaPedido: un pedido. Al apretar "Ver detalle" pide a ms_pedido los
+ *     productos de ese pedido y al catálogo sus nombres e imágenes.
+ *   - HistorialCompras: la lista completa (es el que se exporta).
+ */
 import { useState } from 'react'
 
 import type { Pedido } from '../../models/Pedido'
@@ -17,18 +26,21 @@ interface HistorialComprasProps {
   error: string | null
 }
 
+// Un solo pedido. Cada tarjeta tiene su propio estado (abierta/cerrada, cargando...).
 function TarjetaPedido({ pedido }: { pedido: Pedido }) {
 
   const [abierto, setAbierto] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // null = todavía no se han pedido los detalles (así no los pido dos veces).
   const [detalles, setDetalles] =
     useState<DetallePedido[] | null>(null)
 
   const [productos, setProductos] =
     useState<Producto[]>([])
 
+  // Si está abierto lo cierra; si no, lo abre y (solo la primera vez) carga el detalle.
   const abrirDetalle = async () => {
 
     if (abierto) {
@@ -275,12 +287,14 @@ function TarjetaPedido({ pedido }: { pedido: Pedido }) {
   )
 }
 
+// Lista completa de pedidos. Recibe los datos ya cargados desde Perfil.
 function HistorialCompras({
   pedidos,
   cargando,
   error
 }: HistorialComprasProps) {
 
+  // Ordeno por fecha, del más reciente al más antiguo (getTime da la fecha como número).
   const pedidosOrdenados = [...pedidos].sort(
     (a, b) =>
       new Date(b.fechaPedido).getTime() -

@@ -1,3 +1,9 @@
+/*
+ * TablaPedidos.tsx — TABLA SIMPLE DE PEDIDOS
+ *
+ * Recibe los pedidos y los usuarios por props y dibuja una fila por pedido.
+ * El color de la etiqueta del estado sale de utils/estadoPedido.ts.
+ */
 import type { Pedido } from '../../models/Pedido'
 import type { Usuario } from '../../models/Usuario'
 import { formatearPrecio } from '../../utils/formato'

@@ -1,3 +1,10 @@
+/*
+ * Favorito.java — LA TABLA "favoritos" (db_usuario)
+ *
+ * Guarda qué producto marcó como favorito cada usuario y cuándo.
+ * Tiene una restricción "unique" para que el mismo usuario no repita el mismo producto.
+ * (La tienda en React hoy guarda los favoritos en el navegador; esta API queda lista en el backend.)
+ */
 package com.usuario.ms_usuario.favorito.model;
 
 import jakarta.persistence.*;

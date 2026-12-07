@@ -1,3 +1,11 @@
+/*
+ * Producto.java — LA TABLA "productos" (db_producto)
+ *
+ * Nombre, descripción, precio (en pesos, sin decimales), stock, imagen, categoría y temática.
+ * El stock "oficial" está en Inventario; aquí se guarda una copia para que la tienda
+ * lo muestre rápido (InventarioService mantiene los dos iguales).
+ * Validaciones: el nombre es obligatorio y el precio debe ser mayor a 0.
+ */
 package com.producto.ms_producto.model;
 
 import jakarta.persistence.*;

@@ -1,3 +1,12 @@
+/*
+ * SeguridadConfig.java — LAS REGLAS DE SEGURIDAD DE ms_producto
+ *
+ * Resumen:
+ *   - Ver productos e inventarios (GET): PÚBLICO, porque la tienda se ve sin iniciar sesión.
+ *   - Descontar o agregar stock: ADMIN o SERVICIO (ms_pedido al comprar o cancelar).
+ *   - Crear, editar o borrar productos e inventarios: solo ADMIN.
+ * Sin token -> 401. Con token pero sin el rol -> 403.
+ */
 package com.producto.ms_producto.config;
 
 import com.producto.ms_producto.security.JwtFiltro;

@@ -1,3 +1,6 @@
+/*
+ * LoginRequest.java — LO QUE LLEGA AL HACER LOGIN: { correo, contrasena }
+ */
 package com.usuario.ms_usuario.dto;
 
 import jakarta.validation.constraints.Email;

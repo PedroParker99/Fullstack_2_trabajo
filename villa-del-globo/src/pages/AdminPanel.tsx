@@ -1,3 +1,12 @@
+/*
+ * AdminPanel.tsx — PÁGINA DEL PANEL DE ADMINISTRACIÓN (/admin)
+ *
+ * Solo entra el rol ADMIN (está protegida en App.tsx).
+ * Funciona como una "mini app": a la izquierda el SidebarAdmin y a la derecha
+ * la sección activa. El estado "activo" dice qué sección se muestra:
+ * dashboard, pedidos, productos, clientes o descuentos.
+ * No usa rutas distintas: cambia el contenido con un if/condicional según "activo".
+ */
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Dashboard from '../components/admin/Dashboard'
@@ -9,6 +18,7 @@ import SidebarAdmin from '../components/admin/SidebarAdmin'
 import { useSesion } from '../hooks/useSesion'
 import { obtenerItemsAdmin } from '../services/adminService'
 
+// Título que se muestra arriba según la sección activa.
 const titulos: Record<string, string> = {
   dashboard: 'Panel de control',
   productos: 'Gestión de productos',
@@ -23,11 +33,13 @@ function AdminPanel() {
   const { usuario, cerrarSesion } = useSesion()
   const navigate = useNavigate()
 
+  // Cierra la sesión y manda al inicio de la tienda.
   const salir = () => {
     cerrarSesion()
     navigate('/')
   }
 
+  // Cambia la sección activa (la llama el menú lateral y los accesos rápidos del Dashboard).
   const cambiarSeccion = (seccion: string) => {
     setActivo(seccion)
 

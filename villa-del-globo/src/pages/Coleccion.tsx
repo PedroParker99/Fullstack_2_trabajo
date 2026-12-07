@@ -1,3 +1,16 @@
+/*
+ * Coleccion.tsx — PÁGINA DEL CATÁLOGO (COLECCIÓN, TEMÁTICAS, PACKS Y BÚSQUEDA)
+ *
+ * Una sola página sirve para varias direcciones:
+ *   /coleccion              -> todos los productos
+ *   /coleccion/:tematica    -> solo los de una temática (ej: /coleccion/bluey)
+ *   /packs                  -> solo los packs
+ *   /coleccion?buscar=globo -> resultado de la búsqueda
+ * Tiene DOS componentes:
+ *   - Coleccion: lee la URL, carga los productos y maneja "cargando" y "error".
+ *   - CatalogoColeccion: filtra, ordena, pagina (12 por página) y dibuja todo.
+ * Los filtros y el orden usan las funciones de utils/filtros.ts.
+ */
 import { useState, useRef } from 'react'
 import { Link, useParams, useSearchParams, useLocation } from 'react-router'
 import FiltrosColeccion from '../components/FiltrosColeccion'
@@ -13,13 +26,16 @@ import { filtrarProductos, ordenarProductos } from '../utils/filtros'
 import { crearSlug } from '../utils/texto'
 import NoEncontrada from './NoEncontrada'
 
+// Cuántos productos se muestran por página (si el profe pide 9, se cambia aquí).
 const PRODUCTOS_POR_PAGINA = 12
 
 function Coleccion() {
+  // useParams lee la parte variable de la URL: en /coleccion/bluey, tematica = "bluey".
   const { tematica } = useParams()
   const [parametros] = useSearchParams()
   const location = useLocation()
 
+  // useSearchParams lee lo que va después del "?" en la URL.
   const buscar = parametros.get('buscar') ?? ''
   const esPacks = location.pathname === '/packs'
 
@@ -70,6 +86,7 @@ function Coleccion() {
   )
 }
 
+// Lo que Coleccion le pasa al catálogo ya listo para filtrar.
 interface CatalogoColeccionProps {
   slugTematica?: string
   todosLosProductos: Producto[]
@@ -84,6 +101,7 @@ function CatalogoColeccion({
   esPacks
 }: CatalogoColeccionProps) {
 
+  // useRef guarda una referencia al inicio del catálogo para subir ahí al cambiar de página.
   const inicioCatalogo = useRef<HTMLElement>(null)
 
   const nombreTematica = slugTematica
@@ -176,6 +194,7 @@ function CatalogoColeccion({
     .filter((numero) => numero >= 1 && numero <= totalPaginas)
     .sort((a, b) => a - b)
 
+  // Cambia de página y sube la pantalla al inicio del catálogo.
   const cambiarPagina = (numero: number) => {
     if (numero < 1 || numero > totalPaginas) return
 
@@ -212,6 +231,7 @@ function CatalogoColeccion({
     setPagina(1)
   }
 
+  // El título cambia según la sección en la que estemos.
   const titulo = esPacks
     ? 'Packs de decoración'
     : nombreTematica ?? 'Nuestra tienda'

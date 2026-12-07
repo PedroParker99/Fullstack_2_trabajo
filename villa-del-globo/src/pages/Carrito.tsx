@@ -1,3 +1,10 @@
+/*
+ * Carrito.tsx — PÁGINA DEL CARRITO (/carrito)
+ *
+ * Muestra los productos agregados con su imagen, precio, cantidad y subtotal,
+ * y un resumen con el total. Desde aquí se sigue al checkout.
+ * Todo viene del CarritoContext a través de useCarrito.
+ */
 import { Link } from 'react-router'
 import { useCarrito } from '../hooks/useCarrito'
 import { formatearPrecio } from '../utils/formato'
@@ -5,6 +12,8 @@ import { formatearPrecio } from '../utils/formato'
 function Carrito() {
   const { items, total, cantidadTotal, cambiarCantidad, quitar, vaciar } = useCarrito()
 
+  // No dejo comprar si hay un producto agotado o si pidieron más unidades de las que hay.
+  // .some() devuelve true si AL MENOS UN producto cumple la condición.
   const compraBloqueada = items.some(({ producto, cantidad }) =>
     !producto.disponible ||
     (producto.stock !== undefined && cantidad > producto.stock)

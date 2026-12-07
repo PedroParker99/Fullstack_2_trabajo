@@ -1,3 +1,10 @@
+/*
+ * ProductCard.tsx — TARJETA DE UN PRODUCTO (PORTADA Y CARRUSEL)
+ *
+ * Dibuja un producto: imagen, nombre, precio, descuento, disponibilidad
+ * y el botón para agregarlo al carrito.
+ * Recibe el producto por "props" (datos que le pasa el componente padre).
+ */
 import type { Producto } from '../models/Producto'
 import { formatearPrecio } from '../utils/formato'
 import { useCarrito } from '../hooks/useCarrito'
@@ -16,12 +23,15 @@ function ProductCard({ producto }: ProductCardProps) {
     stock
   } = producto
 
+  // La función agregar() del carrito (está en CarritoProvider).
   const { agregar } = useCarrito()
 
+  // Si el producto tiene precio anterior, calculo el % de descuento para la etiqueta.
   const descuento = precioAnterior
     ? Math.round(((precioAnterior - precio) / precioAnterior) * 100)
     : 0
 
+  // "Quedan pocas unidades": hay stock pero son 5 o menos.
   const stockBajo = stock !== undefined && stock > 0 && stock <= 5
 
   return (

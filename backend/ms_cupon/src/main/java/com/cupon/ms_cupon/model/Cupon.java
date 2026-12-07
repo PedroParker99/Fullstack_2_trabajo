@@ -1,3 +1,14 @@
+/*
+ * Cupon.java — LA TABLA "cupones" (db_cupon)
+ *
+ * Una "entidad" (@Entity) es una clase que Spring/JPA convierte en una tabla:
+ * cada atributo es una columna y cada objeto es una fila.
+ * Lombok (@Data, @NoArgsConstructor...) escribe solo los getters, setters y constructores.
+ * Las anotaciones como @NotBlank, @DecimalMin o @DecimalMax son validaciones:
+ * si el JSON no las cumple, Spring responde 400 con el mensaje.
+ * Campos: código, descripción, % de descuento, fechas, límite de usos,
+ * usos actuales (parte en 0) y si está activo.
+ */
 package com.cupon.ms_cupon.model;
 
 import jakarta.persistence.*;

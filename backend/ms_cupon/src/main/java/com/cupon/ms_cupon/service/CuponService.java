@@ -1,3 +1,14 @@
+/*
+ * CuponService.java — LAS REGLAS DE NEGOCIO DE LOS CUPONES
+ *
+ * Aquí está la "lógica" de verdad. Reglas importantes:
+ *   - El código no se puede repetir (sin importar mayúsculas).
+ *   - Un cupón sirve si: está activo, ya empezó, no ha vencido y le quedan usos.
+ *   - Cada uso se registra con una referencia de pedido (UsoCupon) para no contarlo dos veces.
+ * Los errores se lanzan con ResponseStatusException(código HTTP, mensaje):
+ * Spring lo convierte en la respuesta de error que ve React.
+ * @Transactional: si algo falla a la mitad, se deshacen todos los cambios en la base de datos.
+ */
 package com.cupon.ms_cupon.service;
 
 import com.cupon.ms_cupon.model.Cupon;
@@ -22,16 +33,20 @@ public class CuponService {
     private final CuponRepository cuponRepository;
     private final UsoCuponRepository usoCuponRepository;
 
+    // Todos los cupones.
     public List<Cupon> listar() {
         return cuponRepository.findAll();
     }
 
+    // Busca un cupón; si no existe responde 404 (Not Found).
     public Cupon buscarPorId(Long id) {
         return cuponRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Cupon no encontrado"));
     }
 
+    // Igual que buscar, pero "bloquea" la fila mientras se modifica,
+    // para que dos compras al mismo tiempo no usen el último cupón disponible.
     private Cupon buscarParaActualizar(Long id) {
         return cuponRepository.buscarParaActualizar(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -39,6 +54,7 @@ public class CuponService {
     }
 
     @Transactional
+    // Crea un cupón: el servidor pone el id, el código va en MAYÚSCULAS y parte con 0 usos.
     public Cupon crear(Cupon cupon) {
 
         // El ID lo pone el servidor: el más alto que existe + 1
@@ -62,6 +78,7 @@ public class CuponService {
     }
 
     @Transactional
+    // Cambia los datos de un cupón existente (código, fechas, % de descuento, activo...).
     public Cupon actualizar(Long id, Cupon datos) {
 
         Cupon cupon = buscarParaActualizar(id);
@@ -89,6 +106,7 @@ public class CuponService {
         return cuponRepository.save(cupon);
     }
 
+    // Busca el cupón por código y revisa que se pueda usar (validarDisponibilidad).
     public Cupon validarCupon(String codigo) {
 
         Cupon cupon = cuponRepository
@@ -102,6 +120,7 @@ public class CuponService {
     }
 
     @Transactional
+    // Suma un uso. Si esa compra ya lo había consumido, no lo vuelve a sumar.
     public Cupon consumirUso(Long id, String referenciaPedido) {
 
         String referencia = validarReferencia(referenciaPedido);
@@ -144,6 +163,7 @@ public class CuponService {
     }
 
     @Transactional
+    // Resta un uso (pedido cancelado) y marca el UsoCupon como DEVUELTO.
     public Cupon devolverUso(Long id, String referenciaPedido) {
 
         String referencia = validarReferencia(referenciaPedido);
@@ -183,6 +203,7 @@ public class CuponService {
     }
 
     @Transactional
+    // Lo contrario de devolver: el uso vuelve a quedar CONSUMIDO.
     public Cupon restaurarUso(Long id, String referenciaPedido) {
 
         String referencia = validarReferencia(referenciaPedido);
@@ -221,6 +242,7 @@ public class CuponService {
     }
 
     @Transactional
+    // Solo se puede borrar un cupón que nunca se haya usado (para no perder el historial).
     public void eliminar(Long id) {
 
         Cupon cupon = buscarParaActualizar(id);
@@ -235,6 +257,7 @@ public class CuponService {
         cuponRepository.delete(cupon);
     }
 
+    // La referencia debe ser un UUID válido (código único de cada compra).
     private String validarReferencia(String referencia) {
 
         if (referencia == null || referencia.isBlank()) {
@@ -253,6 +276,7 @@ public class CuponService {
         }
     }
 
+    // Las 4 condiciones para usar un cupón: activo, ya empezó, no vencido y con usos.
     private void validarDisponibilidad(Cupon cupon) {
 
         LocalDate hoy = LocalDate.now();
@@ -278,6 +302,7 @@ public class CuponService {
         }
     }
 
+    // El vencimiento no puede ser antes del inicio, y el límite no puede ser menor que los usos.
     private void validarDatos(Cupon cupon) {
 
         if (cupon.getFechaVencimiento().isBefore(cupon.getFechaInicio())) {

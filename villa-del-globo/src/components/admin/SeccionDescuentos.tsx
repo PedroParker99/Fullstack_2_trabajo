@@ -1,3 +1,10 @@
+/*
+ * SeccionDescuentos.tsx — SECCIÓN "DESCUENTOS" (CUPONES) DEL PANEL ADMIN
+ *
+ * Lista los cupones de ms_cupon (puerto 8088) con su estado de color
+ * (Activo, Inactivo, Vencido, Agotado, Programado), permite crear uno nuevo
+ * y activarlo o desactivarlo con un botón.
+ */
 import { useState } from 'react'
 import { useDatosApi } from '../../hooks/useDatosApi'
 import type { Cupon } from '../../models/Cupon'
@@ -7,6 +14,7 @@ import { obtenerMensajeError } from '../../utils/errores'
 import EncabezadoSeccion from './EncabezadoSeccion'
 import FormularioCupon from './FormularioCupon'
 
+// Record<string, string> = un objeto que relaciona cada estado con su color de Bootstrap.
 const colorEstado: Record<string, string> = {
   Activo: 'bg-success',
   Programado: 'bg-info text-dark',
@@ -27,6 +35,7 @@ function SeccionDescuentos() {
   const [mensaje, setMensaje] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null)
   const hoy = new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD
 
+  // POST a ms_cupon. Si sale bien: aviso, cierro el formulario y recargo la lista.
   const crear = async (datos: NuevoCupon) => {
     setGuardando(true)
     setMensaje(null)

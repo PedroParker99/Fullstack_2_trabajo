@@ -1,3 +1,11 @@
+/*
+ * SeccionPedidos.tsx — SECCIÓN "PEDIDOS" DEL PANEL ADMIN
+ *
+ * Lista todos los pedidos (ms_pedido) con el nombre del cliente (ms_usuario).
+ * El admin puede: ver el detalle de cada pedido, cambiar su estado
+ * (ENVIADO, ENTREGADO, CANCELADO) y crear un pedido manual.
+ * Ojo: al cancelar, ms_pedido devuelve solo el stock a ms_producto.
+ */
 import { Fragment, useState } from 'react'
 import { useDatosApi } from '../../hooks/useDatosApi'
 import type { DetallePedido } from '../../models/DetallePedido'
@@ -47,14 +55,17 @@ function SeccionPedidos() {
     }
   }
 
+  // Traduce el id del usuario a su nombre para mostrarlo en la tabla.
   const nombreCliente = (usuarioId: number) => {
     const u = usuarios.datos.find((x) => x.id === usuarioId)
     return u ? `${u.nombre} ${u.apellido}` : `Usuario #${usuarioId}`
   }
 
+  // Lo mismo, pero para el nombre del producto en el detalle.
   const nombreProducto = (productoId: number) =>
     productos.datos.find((p) => p.id === productoId)?.nombre ?? `Producto #${productoId}`
 
+  // Abre o cierra el detalle de un pedido (los productos que trae) pidiéndolo a ms_pedido.
   const verDetalle = async (pedido: Pedido) => {
     if (abierto === pedido.id) {
       setAbierto(null)
@@ -68,6 +79,7 @@ function SeccionPedidos() {
     }
   }
 
+  // PATCH a ms_pedido con el estado nuevo y luego recargo la lista.
   const cambiarEstado = async (pedido: Pedido, estado: string) => {
     setMensaje(null)
     try {

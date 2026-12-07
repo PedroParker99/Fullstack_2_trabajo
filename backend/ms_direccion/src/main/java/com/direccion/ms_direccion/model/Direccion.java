@@ -1,3 +1,11 @@
+/*
+ * Direccion.java — LA TABLA "direcciones" (db_direccion)
+ *
+ * Cada dirección pertenece a un usuario (usuarioId, que es el id de ms_usuario).
+ * Como son bases de datos distintas, no hay llave foránea entre tablas:
+ * ms_direccion le pregunta a ms_usuario si el usuario existe antes de guardar.
+ * predeterminada: la dirección que se elige sola en el checkout (solo una por usuario).
+ */
 package com.direccion.ms_direccion.model;
 
 import jakarta.persistence.*;

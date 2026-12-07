@@ -1,6 +1,13 @@
+/*
+ * direccionService.ts — PETICIONES A ms_direccion (PUERTO 8086)
+ *
+ * Obtener las direcciones de un usuario, crear una nueva y actualizar una existente.
+ * El id de la dirección lo pone el backend (no lo mando yo).
+ */
 import type { Direccion } from '../models/Direccion'
 import { apiDirecciones } from './api'
 
+// GET /api/direcciones/usuario/{usuarioId}: las direcciones de una persona.
 export const obtenerDireccionesUsuario = async (
   usuarioId: number
 ): Promise<Direccion[]> => {
@@ -11,11 +18,13 @@ export const obtenerDireccionesUsuario = async (
   return respuesta.data
 }
 
+// Lo que escribe la persona en el formulario: una Direccion pero sin id ni usuarioId.
 export type DatosDireccion = Omit<
   Direccion,
   'id' | 'usuarioId' | 'predeterminada'
 >
 
+// Valores iniciales del formulario de dirección.
 export const direccionVacia: DatosDireccion = {
   calle: '',
   numero: '',
@@ -26,6 +35,7 @@ export const direccionVacia: DatosDireccion = {
   referencia: '',
 }
 
+// PUT /api/direcciones/{id}: cambia una dirección que ya existe.
 export const actualizarDireccion = async (
   direccion: Direccion
 ): Promise<Direccion> => {
@@ -37,6 +47,7 @@ export const actualizarDireccion = async (
   return respuesta.data
 }
 
+// POST /api/direcciones: crea una dirección para ese usuario (ms_direccion le pone el id).
 export const crearDireccion = async (
   usuarioId: number,
   datos: DatosDireccion,

@@ -1,3 +1,13 @@
+/*
+ * SeccionProductos.tsx — SECCIÓN "PRODUCTOS" DEL PANEL ADMIN
+ *
+ * Es la sección más grande del admin. Hace varias cosas:
+ *   - Muestra indicadores: total, disponibles, agotados y con stock bajo.
+ *   - Tiene buscador, filtro por categoría y paginación (10, 20... por página).
+ *   - Permite editar un producto "en la misma fila" (nombre, precio, stock, etc.).
+ *   - Permite crear un producto nuevo con FormularioProducto.
+ * Usa dos fuentes de ms_producto: los productos y los inventarios (donde está el stock).
+ */
 import { useState } from 'react'
 import { useDatosApi } from '../../hooks/useDatosApi'
 import type { ProductoApi } from '../../models/ProductoApi'
@@ -15,6 +25,7 @@ import FormularioProducto from './FormularioProducto'
 import { obtenerMensajeError } from '../../utils/errores'
 import { formatearPrecio } from '../../utils/formato'
 
+// Lista de categorías para el filtro y para el formulario de edición.
 const categorias = [
   'Set Decoración',
   'Globos',
@@ -24,6 +35,8 @@ const categorias = [
   'Accesorios'
 ]
 
+// Copia temporal de los datos mientras el admin edita una fila.
+// Si cancela, se descarta y el producto queda como estaba.
 interface Edicion {
   nombre: string
   precio: number
@@ -31,6 +44,7 @@ interface Edicion {
   stock: number
 }
 
+// Datos de ms_producto: productos (nombre, precio...) e inventarios (stock).
 function SeccionProductos() {
 
   const productos = useDatosApi(obtenerProductosBackend, [])
@@ -53,6 +67,7 @@ function SeccionProductos() {
   const [pagina, setPagina] = useState(1)
   const [porPagina, setPorPagina] = useState(10)
 
+  // Temáticas para el selector del formulario.
   const tematicas = [
     ...new Set(
       productos.datos
@@ -107,6 +122,7 @@ function SeccionProductos() {
 
   const productosPagina = productosFiltrados.slice(inicio, fin)
 
+  // Números de página que se muestran (no todos, solo los cercanos a la actual).
   const paginasVisibles = [
     ...new Set([
       1,
@@ -271,6 +287,7 @@ function SeccionProductos() {
     }
   }
 
+  // Deja la búsqueda y el filtro como al principio y vuelve a la página 1.
   const limpiarFiltros = () => {
     setBusqueda('')
     setCategoriaFiltro('')
@@ -279,6 +296,7 @@ function SeccionProductos() {
 
   const cargando = productos.cargando || inventarios.cargando
   const error = productos.error ?? inventarios.error
+  // Mientras se guarda o se edita una fila, bloqueo los otros botones para evitar errores.
   const bloqueado = guardando || editandoId !== null
 
   return (

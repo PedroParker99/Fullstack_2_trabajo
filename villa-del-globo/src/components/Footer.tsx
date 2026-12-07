@@ -1,6 +1,15 @@
+/*
+ * Footer.tsx — EL PIE DE PÁGINA
+ *
+ * Muestra la información de la tienda, enlaces, "Mi cuenta" y contacto.
+ * Usa la sesión para cambiar los enlaces de "Mi cuenta": si estás conectado
+ * te muestra tu perfil; si no, los enlaces para ingresar o registrarte.
+ */
 import { Link } from 'react-router'
 import { useSesion } from '../hooks/useSesion'
 
+// Lista de enlaces de la columna "Nuestra tienda". La guardo en un arreglo
+// para dibujarlos con .map() en vez de escribir cada <Link> a mano.
 const enlacesTienda = [
   { texto: 'Inicio', ruta: '/' },
   { texto: 'Nuestra tienda', ruta: '/coleccion' },
@@ -8,6 +17,7 @@ const enlacesTienda = [
   { texto: 'Carrito de compras', ruta: '/carrito' },
 ]
 
+// anio: el año actual, para que el "© 2026" se actualice solo.
 function Footer() {
 
   const { usuario } = useSesion()

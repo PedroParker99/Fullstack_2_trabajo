@@ -1,8 +1,18 @@
+/*
+ * productoApiService.ts — PETICIONES A ms_producto (PUERTO 8081)
+ *
+ * El backend devuelve los productos con un formato (ProductoApi) un poco distinto
+ * al que usa la tienda (Producto). Por eso existe convertirProducto():
+ * "traduce" cada producto del backend al formato del frontend
+ * (por ejemplo imagenUrl -> imagen, y disponible = stock > 0).
+ * También tiene las funciones del admin para productos e inventarios.
+ */
 import type { Categoria, Producto } from '../models/Producto'
 import type { Inventario } from '../models/Inventario'
 import type { ProductoApi } from '../models/ProductoApi'
 import { apiProductos } from './api'
 
+// Categorías que conoce la tienda. Si el backend manda otra, la dejo como "Accesorios".
 const categoriasValidas: Categoria[] = [
     'Set Decoración',
     'Globos',
@@ -12,6 +22,8 @@ const categoriasValidas: Categoria[] = [
     'Accesorios',
 ]
 
+// Adaptador: recibe un producto del backend y devuelve uno con el formato de la tienda.
+// "??" pone un valor por defecto si el dato viene vacío (por ejemplo, una imagen genérica).
 export const convertirProducto = (api: ProductoApi): Producto => ({
     id: api.id,
     nombre: api.nombre,
@@ -26,6 +38,7 @@ export const convertirProducto = (api: ProductoApi): Producto => ({
     disponible: api.stock > 0,
 })
 
+// GET /api/productos y convierto cada uno con .map(convertirProducto).
 export const obtenerProductosApi = async (): Promise<Producto[]> => {
     const respuesta = await apiProductos.get<ProductoApi[]>('/productos')
     return respuesta.data.map(convertirProducto)

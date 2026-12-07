@@ -1,3 +1,19 @@
+/*
+ * Checkout.tsx — PÁGINA PARA FINALIZAR LA COMPRA (LA MÁS IMPORTANTE)
+ *
+ * El flujo completo de una compra es así:
+ *   1. Elegir una dirección guardada o escribir una nueva (región -> comuna).
+ *   2. (Opcional) Aplicar un cupón: se valida en ms_cupon.
+ *   3. "Confirmar pedido": se revisa el stock actualizado, se guarda la dirección
+ *      nueva en ms_direccion y se crea el pedido en ms_pedido (queda PENDIENTE).
+ *   4. Aparece el FormularioPago: se "paga" (pago simulado) en ms_pedido.
+ *   5. Resultado: CONFIRMADO (aprobado, se vacía el carrito) o
+ *      CANCELADO (rechazado, por ejemplo con una tarjeta terminada en 0000).
+ *
+ * Según el estado, la página muestra una pantalla distinta (por eso hay varios
+ * "return" antes del principal): pago aprobado, pago rechazado, formulario de pago,
+ * carrito vacío o sin sesión. El último return es el checkout normal.
+ */
 import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -40,9 +56,12 @@ function Checkout() {
   const { items, total, vaciar } = useCarrito()
   const { usuario } = useSesion()
 
+  // ?. y ?? juntos: si no hay usuario, usuarioId queda en null sin que se caiga la página.
   const usuarioId = usuario?.id ?? null
 
   // DIRECCIONES GUARDADAS
+  // useCallback "congela" esta función mientras no cambie el usuario.
+  // Así useDatosApi no vuelve a pedir las direcciones en cada render.
   const cargarDirecciones = useCallback(
     () => usuarioId
       ? obtenerDireccionesUsuario(usuarioId)
@@ -55,6 +74,8 @@ function Checkout() {
   const [direccionesNuevas, setDireccionesNuevas] =
     useState<Direccion[]>([])
 
+  // Junto las direcciones que vinieron del backend con las que se crearon recién,
+  // sin repetir ninguna (some revisa si ya estaba por su id).
   const listaDirecciones = [
     ...direcciones.datos,
     ...direccionesNuevas.filter(
@@ -91,15 +112,19 @@ function Checkout() {
   const [pedidoPagado, setPedidoPagado] =
     useState<Pedido | null>(null)
 
+  // useRef funciona como un "candado": evita que un doble clic cree dos pedidos.
+  // A diferencia de useState, cambiarlo no vuelve a dibujar la página.
   const procesandoRef = useRef(false)
 
   // REGIONES Y COMUNAS
   const regiones = obtenerRegiones()
   const comunas = obtenerComunas(datosDireccion.region)
 
+  // Muestro el formulario de dirección nueva si la persona lo pidió o si no tiene ninguna guardada.
   const mostrarFormulario =
     usarNuevaDireccion || listaDirecciones.length === 0
 
+  // Dirección elegida; si no eligió, la predeterminada; si no, la primera.
   const direccionSeleccionada =
     listaDirecciones.find((d) => d.id === direccionElegida)
     ?? listaDirecciones.find((d) => d.predeterminada)
@@ -112,6 +137,7 @@ function Checkout() {
     ? calcularDescuento(total, cupon.descuento)
     : 0
 
+  // Esto es solo para mostrar; el total oficial lo calcula ms_pedido.
   const totalConDescuento = total - descuento
 
   // ACTUALIZAR CAMPOS
@@ -139,6 +165,7 @@ function Checkout() {
   }
 
   // VALIDAR DIRECCIÓN NUEVA
+  // La dirección nueva está completa si tiene calle, número, ciudad, región y comuna válidas.
   const direccionCompleta =
     datosDireccion.calle.trim() !== '' &&
     datosDireccion.numero.trim() !== '' &&
@@ -155,6 +182,9 @@ function Checkout() {
       )
   )
 
+  // Se ejecuta con el botón "Continuar al pago".
+  // try / catch / finally: intenta crear el pedido; si algo falla muestra el error;
+  // y al final (pase lo que pase) suelta el candado y el "enviando".
   // CREAR PEDIDO
   const confirmarPedido = async () => {
 
@@ -280,6 +310,7 @@ function Checkout() {
     }
   }
 
+  // Manda el pago simulado a ms_pedido y guarda el resultado (CONFIRMADO o CANCELADO).
   // PROCESAR PAGO
   const pagar = async (datos: DatosPago) => {
 
@@ -314,6 +345,7 @@ function Checkout() {
     }
   }
 
+  // Si el pago fue rechazado, borro el pedido de la pantalla para volver a intentar.
   // REINTENTAR COMPRA
   const intentarDeNuevo = () => {
     setPedidoCreado(null)

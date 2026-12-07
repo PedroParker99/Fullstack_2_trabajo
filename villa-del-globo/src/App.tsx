@@ -1,3 +1,20 @@
+/*
+ * App.tsx — EL MAPA DE PÁGINAS (RUTAS) DE LA TIENDA
+ *
+ * Aquí se decide qué página se muestra según la dirección (URL) del navegador.
+ * Por ejemplo: "/carrito" muestra Carrito, "/perfil" muestra Perfil, etc.
+ *
+ * Ideas clave para estudiar:
+ * - <Route element={<Layout />}> agrupa las páginas que llevan Navbar y Footer.
+ * - ":tematica" es un "parámetro": /coleccion/bluey y /coleccion/minecraft
+ *   usan la MISMA página Coleccion, pero cada una lee su temática.
+ * - path="*" atrapa cualquier dirección que no exista (página 404).
+ * - <RutaProtegida> es un "guardia": si no iniciaste sesión, te manda a /ingresar.
+ *   El panel admin además pide el rol ADMIN.
+ *
+ * Si el profe pide agregar una página nueva: se crea el componente en pages/
+ * y se agrega aquí un <Route path="..." element={<MiPagina />} />.
+ */
 import { Routes, Route } from 'react-router'
 import Layout from './components/Layout'
 import Home from './pages/Home'
@@ -11,6 +28,7 @@ import AdminPanel from './pages/AdminPanel'
 import NoEncontrada from './pages/NoEncontrada'
 import RutaProtegida from './components/RutaProtegida'
 
+// Componente principal: solo contiene la lista de rutas.
 function App() {
   return (
     <Routes>

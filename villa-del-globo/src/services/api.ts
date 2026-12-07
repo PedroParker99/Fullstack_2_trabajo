@@ -1,3 +1,18 @@
+/*
+ * api.ts — LA CONFIGURACIÓN DE AXIOS (CÓMO EL FRONTEND HABLA CON EL BACKEND)
+ *
+ * Axios es la librería que usamos para hacer peticiones HTTP (GET, POST, PUT...).
+ * Como tenemos 5 microservicios y cada uno corre en su propio puerto,
+ * creo un "cliente" de Axios para cada uno:
+ *   apiProductos   -> http://localhost:8081/api  (ms_producto)
+ *   apiPedidos     -> http://localhost:8083/api  (ms_pedido)
+ *   apiDirecciones -> http://localhost:8086/api  (ms_direccion)
+ *   apiUsuarios    -> http://localhost:8087/api  (ms_usuario)
+ *   apiCupones     -> http://localhost:8088/api  (ms_cupon)
+ * Luego, a todos les agrego los mismos "interceptores" (ver más abajo):
+ * uno pone el token en cada petición y el otro cierra la sesión si llega un 401.
+ * Si el profe pide cambiar un puerto, se cambia aquí y en el application.properties.
+ */
 import axios from 'axios'
 import type { AxiosInstance } from 'axios'
 import { EVENTO_SESION_EXPIRADA, guardarSesion, obtenerToken } from './sesion'

@@ -1,7 +1,18 @@
+/*
+ * CarritoOffcanvas.tsx — EL CARRITO QUE SE ABRE AL COSTADO
+ *
+ * Es un "offcanvas" de Bootstrap: un panel que sale desde la derecha
+ * cuando aprietas el ícono del carrito en el Navbar.
+ * Muestra los productos, permite cambiar cantidades o quitarlos,
+ * y tiene botones para ir al carrito completo o directo al checkout.
+ * Todo lo saca del contexto del carrito (useCarrito), así que lo que cambies
+ * aquí también se ve en la página /carrito al mismo tiempo.
+ */
 import { useNavigate } from 'react-router'
 import { useCarrito } from '../hooks/useCarrito'
 import { formatearPrecio } from '../utils/formato'
 
+// Saco del carrito solo lo que necesito: los items, el total y las funciones para modificarlo.
 function CarritoOffcanvas() {
     const { items, total, cambiarCantidad, quitar } = useCarrito()
     const navigate = useNavigate()

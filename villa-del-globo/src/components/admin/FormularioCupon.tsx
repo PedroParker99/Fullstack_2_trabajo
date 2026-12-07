@@ -1,3 +1,11 @@
+/*
+ * FormularioCupon.tsx — EL ADMIN CREA UN CUPÓN DE DESCUENTO
+ *
+ * Pide: código, descripción, % de descuento, fechas y límite de usos.
+ * Valida con validarCuponNuevo (utils/validacionesAdmin.ts) y, si todo está bien,
+ * llama a onGuardar() que es la función de SeccionDescuentos que hace el POST a ms_cupon.
+ * El código se guarda en MAYÚSCULAS para que "fiesta20" y "FIESTA20" sean lo mismo.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { NuevoCupon } from '../../services/cuponService'
@@ -21,6 +29,7 @@ function FormularioCupon({ guardando, onGuardar }: FormularioCuponProps) {
   const [limiteUsos, setLimiteUsos] = useState(100)
   const [error, setError] = useState<string | null>(null)
 
+  // Al enviar: evito que se recargue la página, valido y si hay error lo muestro.
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     const problema = validarCuponNuevo({ codigo, descuento, fechaInicio, fechaVencimiento, limiteUsos })

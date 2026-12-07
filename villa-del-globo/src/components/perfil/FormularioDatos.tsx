@@ -1,3 +1,11 @@
+/*
+ * FormularioDatos.tsx — EDITAR MIS DATOS PERSONALES
+ *
+ * Formulario controlado para cambiar nombre, apellido, correo y teléfono.
+ * Empieza con los datos actuales del usuario (useState(usuario)).
+ * Al guardar llama a onGuardar(datos); el padre (Perfil o SeccionClientes)
+ * es quien hace el PUT a ms_usuario. Por eso se puede reutilizar en ambos lugares.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Usuario } from '../../models/Usuario'
@@ -13,10 +21,12 @@ interface FormularioDatosProps {
 function FormularioDatos({ usuario, guardando, onGuardar, onCancelar }: FormularioDatosProps) {
   const [datos, setDatos] = useState<Usuario>(usuario)
 
+  // Actualiza solo el campo que cambió y deja los demás igual (...datos copia el resto).
   const cambiar = (campo: keyof Usuario, valor: string) => {
     setDatos((actual) => ({ ...actual, [campo]: valor }))
   }
 
+  // Evita que se recargue la página y le entrega los datos al padre.
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     onGuardar(datos)

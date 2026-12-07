@@ -1,3 +1,8 @@
+/*
+ * categoriaService.ts — CATEGORÍAS DE LA PORTADA (DATOS FIJOS)
+ *
+ * Lista con el nombre, la imagen y la ruta de cada categoría que se muestra en Home.
+ */
 import type { Categoria } from '../models/Categoria'
 import { crearSlug } from '../utils/texto'
 
@@ -12,6 +17,7 @@ const categorias = [
   { id: 8, nombre: 'Toy Story', imagen: '/img/SETTOYSTORY2.webp' },
 ]
 
+// Devuelve la lista para que Home la dibuje con CategoriaCard.
 export const obtenerCategorias = (): Categoria[] =>
   categorias.map((categoria) => ({
     ...categoria,

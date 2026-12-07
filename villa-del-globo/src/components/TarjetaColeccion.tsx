@@ -1,3 +1,11 @@
+/*
+ * TarjetaColeccion.tsx — TARJETA DE PRODUCTO EN LA PÁGINA COLECCIÓN
+ *
+ * Parecida a ProductCard, pero con el botón de favoritos (corazón).
+ * Usa dos hooks:
+ *   - useCarrito   -> agregar el producto al carrito.
+ *   - useFavoritos -> saber si el producto es favorito y marcarlo/desmarcarlo.
+ */
 import type { Producto } from '../models/Producto'
 import { useCarrito } from '../hooks/useCarrito'
 import { useFavoritos } from '../hooks/useFavoritos'
@@ -21,11 +29,14 @@ function TarjetaColeccion({ producto }: TarjetaColeccionProps) {
     stock
   } = producto
 
+  // Función para meter el producto al carrito.
   const { agregar } = useCarrito()
   const { esFavorito, alternar } = useFavoritos()
 
+  // true si este producto está en la lista de favoritos (corazón relleno).
   const favorito = esFavorito(id)
 
+  // Aviso de "quedan pocas" cuando hay entre 1 y 5 unidades.
   const stockBajo =
     stock !== undefined && stock > 0 && stock <= 5
 

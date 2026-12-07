@@ -1,3 +1,15 @@
+/*
+ * carritoService.ts — LAS REGLAS DEL CARRITO
+ *
+ * Son funciones "puras": reciben el carrito actual y devuelven uno NUEVO,
+ * sin modificar el original (por eso se usan map, filter y el operador ...).
+ * Reglas principales:
+ *   - No se pueden agregar productos agotados.
+ *   - Si el producto ya está, se suma 1 a su cantidad (sin pasarse del stock).
+ *   - La cantidad mínima es 1 (si llega a 0 se quita).
+ * También guardan y leen el carrito en localStorage.
+ * Estas funciones tienen tests en carritoService.test.ts.
+ */
 import type { Producto } from "../models/Producto";
 import type { ItemCarrito } from "../models/ItemCarrito";
 

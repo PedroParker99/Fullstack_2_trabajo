@@ -1,3 +1,10 @@
+/*
+ * PedidoController.java — LAS RUTAS DE ms_pedido (/api/pedidos)
+ *
+ * Los "record" de arriba son la forma del JSON que llega al crear un pedido
+ * o al cambiar su estado. Se revisa con Permisos que el cliente solo vea
+ * o cree pedidos a su nombre.
+ */
 package com.pedido.ms_pedido.controller;
 
 import com.pedido.ms_pedido.model.DetallePedido;
@@ -25,16 +32,19 @@ public class PedidoController {
         this.pedidoService = pedidoService;
     }
 
+    // JSON de "crear pedido": usuario, dirección, cupón (opcional) y la lista de productos.
     public record CrearPedidoRequest(
             @Valid Pedido pedido,
             List<@Valid DetallePedido> detalles
     ) {
     }
 
+    // JSON de "cambiar estado": por ejemplo { "estado": "ENVIADO" }.
     public record ActualizarEstadoRequest(String estado) {
     }
 
     @Operation(summary = "Listar todos los pedidos")
+    // GET /api/pedidos -> todos los pedidos (solo ADMIN).
     @GetMapping
     public List<Pedido> listarPedidos() {
         return pedidoService.listarPedidos();
@@ -43,6 +53,7 @@ public class PedidoController {
     @Operation(summary = "Buscar un pedido por ID")
     @ApiResponse(responseCode = "200", description = "Pedido encontrado")
     @ApiResponse(responseCode = "404", description = "Pedido no encontrado")
+    // GET /api/pedidos/5 -> un pedido (si es tuyo).
     @GetMapping("/{id}")
     public Pedido buscarPedido(@PathVariable Long id) {
         Pedido pedido = pedidoService.buscarPedido(id);
@@ -51,6 +62,7 @@ public class PedidoController {
     }
 
     @Operation(summary = "Buscar pedidos de un usuario")
+    // GET /api/pedidos/usuario/2 -> los pedidos del usuario 2 (historial de compras).
     @GetMapping("/usuario/{usuarioId}")
     public List<Pedido> buscarPedidosPorUsuario(@PathVariable Long usuarioId) {
         Permisos.verificarDueno(usuarioId); // "Mis compras": solo las tuyas
@@ -58,6 +70,7 @@ public class PedidoController {
     }
 
     @Operation(summary = "Consultar los productos de un pedido")
+    // Los productos de un pedido.
     @GetMapping("/{id}/detalles")
     public List<DetallePedido> listarDetalles(@PathVariable Long id) {
         Permisos.verificarDueno(pedidoService.buscarPedido(id).getUsuarioId());
@@ -67,6 +80,7 @@ public class PedidoController {
     @Operation(summary = "Crear un pedido con sus productos")
     @ApiResponse(responseCode = "201", description = "Pedido creado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    // POST /api/pedidos -> crea el pedido (queda PENDIENTE hasta pagar). Responde 201.
     @PostMapping
     public ResponseEntity<Pedido> crearPedido(
             @Valid @RequestBody CrearPedidoRequest solicitud) {
@@ -88,6 +102,7 @@ public class PedidoController {
     @ApiResponse(responseCode = "200", description = "Estado actualizado")
     @ApiResponse(responseCode = "400", description = "Estado inválido")
     @ApiResponse(responseCode = "404", description = "Pedido no encontrado")
+    // PATCH /api/pedidos/5/estado -> el admin cambia el estado.
     @PatchMapping("/{id}/estado")
     public Pedido actualizarEstado(
             @PathVariable Long id,
@@ -99,6 +114,7 @@ public class PedidoController {
     @Operation(summary = "Eliminar un pedido")
     @ApiResponse(responseCode = "204", description = "Pedido eliminado")
     @ApiResponse(responseCode = "404", description = "Pedido no encontrado")
+    // Borra un pedido (solo ADMIN y solo si está cancelado).
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarPedido(@PathVariable Long id) {
         pedidoService.eliminarPedido(id);
@@ -106,6 +122,7 @@ public class PedidoController {
     }
 
     @Operation(summary = "Verificar si una dirección está asociada a pedidos")
+    // Lo usa ms_direccion para saber si puede borrar una dirección.
     @GetMapping("/direccion/{direccionId}/existe")
     public boolean direccionTienePedidos(@PathVariable Long direccionId) {
         return pedidoService.direccionTienePedidos(direccionId);

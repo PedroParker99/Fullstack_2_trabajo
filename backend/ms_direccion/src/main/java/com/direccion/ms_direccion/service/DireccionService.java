@@ -1,3 +1,11 @@
+/*
+ * DireccionService.java — LAS REGLAS DE LAS DIRECCIONES
+ *
+ * - Antes de crear, pregunta a ms_usuario si el usuario existe.
+ * - Si una dirección queda como predeterminada, desmarca las demás del usuario.
+ * - No deja borrar una dirección que ya se usó en un pedido (le pregunta a ms_pedido).
+ * Para hablar con los otros microservicios usa RestClient con token de servicio.
+ */
 package com.direccion.ms_direccion.service;
 
 import com.direccion.ms_direccion.model.Direccion;
@@ -39,6 +47,7 @@ public class DireccionService {
                 .build();
     }
 
+    // Todas las direcciones (para el admin).
     public List<Direccion> listarDirecciones() {
         return direccionRepository.findAll();
     }
@@ -47,6 +56,7 @@ public class DireccionService {
         return direccionRepository.findByUsuarioId(usuarioId);
     }
 
+    // Una dirección por id; si no existe, 404.
     public Direccion buscarDireccion(Long id) {
         return direccionRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -89,6 +99,7 @@ public class DireccionService {
     }
 
     @Transactional
+    // Cambia los datos de una dirección. El dueño (usuarioId) no se puede cambiar.
     public Direccion actualizarDireccion(Long id, Direccion datos) {
 
         Direccion direccion = buscarDireccion(id);
@@ -121,6 +132,7 @@ public class DireccionService {
     }
 
     @Transactional
+    // Deja esta como predeterminada y quita la marca a las demás del mismo usuario.
     public Direccion establecerPredeterminada(Long id) {
 
         Direccion direccion = buscarDireccion(id);
@@ -133,6 +145,7 @@ public class DireccionService {
     }
 
     @Transactional
+    // Borra, pero primero revisa que ningún pedido use esta dirección.
     public void eliminarDireccion(Long id) {
 
         Direccion direccion = buscarDireccion(id);
@@ -165,6 +178,7 @@ public class DireccionService {
         }
     }
     
+    // Pregunta a ms_pedido: GET /api/pedidos/direccion/{id}/existe.
     private boolean direccionTienePedidos(Long direccionId) {
         try {
             Boolean existe = pedidoClient.get()
@@ -183,6 +197,7 @@ public class DireccionService {
         }
     }
    
+    // Pregunta a ms_usuario si el usuario existe (si no, no se puede crear la dirección).
     private void verificarUsuario(Long usuarioId) {
         if (usuarioId == null || usuarioId <= 0) {
             throw new ResponseStatusException(
@@ -212,6 +227,7 @@ public class DireccionService {
         }
     }
 
+    // Desmarca todas las direcciones predeterminadas del usuario.
     private void quitarPredeterminadas(Long usuarioId) {
 
         List<Direccion> direcciones =

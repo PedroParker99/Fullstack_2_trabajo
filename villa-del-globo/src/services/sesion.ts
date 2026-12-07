@@ -1,3 +1,13 @@
+/*
+ * sesion.ts — GUARDAR Y LEER LA SESIÓN EN EL NAVEGADOR
+ *
+ * La sesión ({ token, usuario }) se guarda en localStorage para que no se pierda
+ * al recargar la página. Este archivo tiene las funciones para:
+ *   - cargarSesion(): leerla (y descartarla si el token ya venció).
+ *   - guardarSesion(): guardarla o borrarla.
+ *   - obtenerToken(): la usa Axios para mandar el token en cada petición.
+ * Los try/catch están porque algunos navegadores (modo privado) bloquean localStorage.
+ */
 import type { RespuestaLogin } from '../models/RespuestaLogin'
 import { tokenVencido } from '../utils/jwt'
 

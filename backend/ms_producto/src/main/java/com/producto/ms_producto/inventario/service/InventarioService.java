@@ -1,3 +1,13 @@
+/*
+ * InventarioService.java — LAS REGLAS DEL STOCK
+ *
+ * - Cada producto tiene un solo inventario.
+ * - El stock nunca puede quedar negativo.
+ * - Cada vez que cambia el inventario, se copia el stock al Producto
+ *   (así la tienda siempre muestra el número correcto).
+ * - Al descontar se "bloquea" la fila (PESSIMISTIC_WRITE) para que dos compras
+ *   al mismo tiempo no vendan la última unidad dos veces.
+ */
 package com.producto.ms_producto.inventario.service;
 
 import com.producto.ms_producto.inventario.model.Inventario;
@@ -25,10 +35,12 @@ public class InventarioService {
         this.productoRepository = productoRepository;
     }
 
+    // Todos los inventarios.
     public List<Inventario> listarInventarios() {
         return inventarioRepository.findAll();
     }
 
+    // Uno por id; si no existe, 404.
     public Inventario buscarInventario(Long id) {
         return inventarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -37,6 +49,7 @@ public class InventarioService {
                 ));
     }
 
+    // El inventario de un producto; si no existe, 404.
     public Inventario buscarPorProducto(Long productoId) {
         return inventarioRepository.findByProductoId(productoId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -46,6 +59,7 @@ public class InventarioService {
     }
 
     @Transactional
+    // Crea el inventario de un producto (el producto debe existir y no tener uno ya).
     public Inventario crearInventario(Inventario inventario) {
 
         // El ID lo pone el servidor: el más alto que existe + 1
@@ -75,6 +89,7 @@ public class InventarioService {
     }
 
     @Transactional
+    // Cambia cantidad y stock mínimo, y copia el stock al producto.
     public Inventario actualizarInventario(Long id, Inventario datos) {
 
         validarInventario(datos);
@@ -115,6 +130,7 @@ public class InventarioService {
     }
 
     @Transactional
+    // Suma unidades (pedido cancelado o reposición).
     public Inventario agregarStock(Long productoId, Integer cantidad) {
 
         validarCantidad(cantidad);
@@ -145,6 +161,7 @@ public class InventarioService {
     }
 
     @Transactional
+    // Resta unidades al comprar. Si no alcanza, error 409 "Stock insuficiente".
     public Inventario descontarStock(Long productoId, Integer cantidad) {
 
         validarCantidad(cantidad);
@@ -169,6 +186,7 @@ public class InventarioService {
         return inventarioRepository.save(inventario);
     }
 
+    // Los que tienen cantidad menor o igual a su stock mínimo.
     public List<Inventario> listarStockBajo() {
         return inventarioRepository.findAll()
                 .stream()
@@ -180,6 +198,7 @@ public class InventarioService {
     }
 
     @Transactional
+    // Borra un inventario.
     public void eliminarInventario(Long id) {
 
         Inventario inventario = buscarInventario(id);
@@ -194,6 +213,7 @@ public class InventarioService {
         inventarioRepository.delete(inventario);
     }
 
+    // Trae el inventario "bloqueado" mientras dura la operación (evita ventas dobles).
     private Inventario bloquearInventario(Long productoId) {
         return inventarioRepository
                 .findByProductoIdParaActualizar(productoId)
@@ -203,6 +223,7 @@ public class InventarioService {
                 ));
     }
 
+    // El producto debe existir para tener inventario.
     private Producto buscarProducto(Long productoId) {
         return productoRepository.findById(productoId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -211,6 +232,7 @@ public class InventarioService {
                 ));
     }
 
+    // Cantidad y stock mínimo no pueden ser negativos.
     private void validarInventario(Inventario inventario) {
 
         if (inventario == null ||
@@ -230,6 +252,7 @@ public class InventarioService {
         }
     }
 
+    // Lo que se suma o resta debe ser mayor a 0.
     private void validarCantidad(Integer cantidad) {
 
         if (cantidad == null || cantidad <= 0) {

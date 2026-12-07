@@ -1,3 +1,12 @@
+/*
+ * SidebarAdmin.tsx — MENÚ LATERAL DEL PANEL ADMIN
+ *
+ * Dibuja las opciones (Dashboard, Pedidos, Productos, Clientes, Descuentos)
+ * a partir de la lista "items" que viene de adminService.
+ * No decide nada por sí mismo: cuando se aprieta una opción llama a
+ * onSeleccionar(id) y AdminPanel es quien cambia la sección.
+ * "activo" sirve para pintar de otro color la opción en la que estás.
+ */
 import type { ItemMenu } from '../../models/ItemMenu'
 
 interface SidebarAdminProps {

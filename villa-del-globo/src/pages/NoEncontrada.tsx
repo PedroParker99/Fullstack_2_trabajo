@@ -1,3 +1,9 @@
+/*
+ * NoEncontrada.tsx — PÁGINA 404
+ *
+ * Se muestra cuando la dirección no existe (ruta path="*" en App.tsx).
+ * Solo tiene un mensaje y un enlace para volver al inicio.
+ */
 import { Link } from 'react-router'
 
 function NoEncontrada() {

@@ -1,3 +1,10 @@
+/*
+ * PagoRequest.java — LOS DATOS QUE LLEGAN AL PAGAR
+ *
+ * Un DTO ("objeto para transportar datos") no es una tabla: solo es la forma del JSON
+ * que manda React al pagar: el titular y los últimos 4 dígitos de la tarjeta.
+ * Nunca llega la tarjeta completa ni el CVV (así lo hacen las tiendas reales).
+ */
 package com.pedido.ms_pedido.dto;
 
 import jakarta.validation.constraints.NotBlank;

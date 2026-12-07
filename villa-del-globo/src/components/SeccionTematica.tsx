@@ -1,3 +1,10 @@
+/*
+ * SeccionTematica.tsx — BLOQUE GRANDE DE UNA TEMÁTICA (PORTADA)
+ *
+ * Muestra una temática destacada (ej: Bluey, Minecraft) con imagen, texto y botón.
+ * Las secciones se van alternando: una con la imagen a la izquierda
+ * y la siguiente a la derecha, para que la portada no se vea repetitiva.
+ */
 import type { TematicaDestacada } from '../models/TematicaDestacada'
 import { Link } from 'react-router'
 
@@ -16,6 +23,7 @@ function SeccionTematica({ tematica }: SeccionTematicaProps) {
     articulos
   } = tematica
 
+  // Clases de Bootstrap "order-lg-*": cambian el orden de las columnas solo en pantallas grandes.
   const ordenImagen = imagenIzquierda
     ? 'order-md-1'
     : 'order-md-2'

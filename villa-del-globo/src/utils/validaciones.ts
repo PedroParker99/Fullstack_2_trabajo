@@ -1,3 +1,10 @@
+/*
+ * validaciones.ts — REGLAS DE LOS FORMULARIOS DE LA TIENDA
+ *
+ * Las mismas reglas que tiene el backend (en Usuario.java), pero revisadas antes
+ * en el navegador para mostrar el error al tiro sin esperar al servidor.
+ * Ojo: el backend igual vuelve a validar, porque el navegador se puede "saltar".
+ */
 // Reglas de validación de formularios.
 // Devuelven el mensaje de error, o null si todo está bien.
 

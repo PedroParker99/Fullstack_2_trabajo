@@ -1,3 +1,11 @@
+/*
+ * JwtService.java — LEER Y COMPROBAR LOS TOKENS JWT EN MS_PRODUCTO
+ *
+ * El token lo crea ms_usuario al hacer login, firmado con una clave secreta.
+ * Todos los microservicios comparten esa misma clave (jwt.secreto en application.properties),
+ * así cada uno puede comprobar que el token es auténtico sin preguntarle a ms_usuario.
+ * Si alguien modifica el token, la firma ya no coincide y se rechaza.
+ */
 package com.producto.ms_producto.security;
 
 import io.jsonwebtoken.Claims;

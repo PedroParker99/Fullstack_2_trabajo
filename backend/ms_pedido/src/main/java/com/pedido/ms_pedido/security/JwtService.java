@@ -1,3 +1,14 @@
+/*
+ * JwtService.java — LEER Y COMPROBAR LOS TOKENS JWT EN MS_PEDIDO
+ *
+ * El token lo crea ms_usuario al hacer login, firmado con una clave secreta.
+ * Todos los microservicios comparten esa misma clave (jwt.secreto en application.properties),
+ * así cada uno puede comprobar que el token es auténtico sin preguntarle a ms_usuario.
+ * Si alguien modifica el token, la firma ya no coincide y se rechaza.
+ *
+ * Además, este servicio sabe FABRICAR un "token de servicio" (rol SERVICIO, 5 minutos),
+ * que usa TokenServicioInterceptor para llamar a los otros microservicios.
+ */
 package com.pedido.ms_pedido.security;
 
 import io.jsonwebtoken.Claims;
@@ -41,6 +52,7 @@ public class JwtService {
     }
 
     // Token "de máquina": no es de ninguna persona, es del propio microservicio
+    // Token para llamadas entre microservicios (no representa a ninguna persona).
     public String generarTokenServicio() {
         Date ahora = new Date();
 

@@ -1,3 +1,14 @@
+/*
+ * Perfil.tsx — PÁGINA "MI CUENTA" (/perfil)
+ *
+ * Tiene un menú lateral con 4 secciones:
+ *   - perfil      -> ver y editar mis datos (PUT a ms_usuario).
+ *   - compras     -> mi historial de pedidos (ms_pedido).
+ *   - direcciones -> ver, agregar y editar direcciones (ms_direccion).
+ *   - favoritos   -> mis productos favoritos.
+ * La sección activa se guarda en el estado "seccion".
+ * Solo se puede entrar con sesión (está protegida en App.tsx con RutaProtegida).
+ */
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
 import FormularioDatos from '../components/perfil/FormularioDatos'
@@ -20,6 +31,7 @@ import { actualizarUsuario } from '../services/usuarioService'
 import { obtenerMensajeError } from '../utils/errores'
 import { textoUbicacion } from '../services/ubicacionService'
 
+// Las únicas 4 secciones posibles. Si escribo otra, TypeScript me marca el error.
 type Seccion = 'perfil' | 'compras' | 'direcciones' | 'favoritos'
 
 function Perfil() {
@@ -29,6 +41,7 @@ function Perfil() {
   const [seccion, setSeccion] = useState<Seccion>('perfil')
   const [editandoDatos, setEditandoDatos] = useState(false)
 
+  // Qué dirección se está editando (o "nueva" si se está creando una).
   const [direccionEditando, setDireccionEditando] =
     useState<number | 'nueva' | null>(null)
 

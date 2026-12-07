@@ -1,11 +1,22 @@
+/*
+ * BuscadorModal.tsx — VENTANA EMERGENTE PARA BUSCAR PRODUCTOS
+ *
+ * Es un modal de Bootstrap que se abre con el ícono de lupa del Navbar.
+ * Cuando la persona busca algo, la mando a la colección con ?buscar=texto
+ * y la página Coleccion se encarga de filtrar los productos.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
 function BuscadorModal() {
+    // Lo que la persona va escribiendo en el buscador.
     const [texto, setTexto] = useState('')
     const navigate = useNavigate()
 
+    // Se ejecuta al apretar Enter o el botón buscar.
+    // preventDefault evita que el formulario recargue la página (comportamiento normal de HTML).
+    // encodeURIComponent "arregla" el texto para que se pueda poner en una URL (espacios, tildes...).
     const buscar = (evento: FormEvent<HTMLFormElement>) => {
         evento.preventDefault()
 

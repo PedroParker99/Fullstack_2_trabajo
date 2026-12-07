@@ -1,3 +1,9 @@
+/*
+ * texto.ts — AYUDAS PARA TRABAJAR CON TEXTOS
+ *
+ * normalizarTexto: para buscar sin importar tildes ni mayúsculas.
+ * crearSlug: para convertir nombres en direcciones de URL.
+ */
 // Pasa el texto a minúsculas y le quita las tildes,
 // para que "pinata" encuentre "Piñata" y "decoracion" encuentre "Decoración".
 export const normalizarTexto = (texto: string): string =>

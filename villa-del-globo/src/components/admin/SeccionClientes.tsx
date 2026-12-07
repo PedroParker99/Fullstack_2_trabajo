@@ -1,3 +1,12 @@
+/*
+ * SeccionClientes.tsx — SECCIÓN "CLIENTES" DEL PANEL ADMIN
+ *
+ * Muestra los usuarios de ms_usuario en una tabla y permite:
+ *   - Crear un cliente nuevo (FormularioCliente).
+ *   - Editar sus datos (reutiliza FormularioDatos del perfil).
+ *   - Ver los pedidos de ese cliente (los pide a ms_pedido).
+ * "mensaje" guarda el aviso verde (success) o rojo (danger) que se muestra arriba.
+ */
 import { Fragment, useState } from 'react'
 import { useDatosApi } from '../../hooks/useDatosApi'
 import type { Pedido } from '../../models/Pedido'
@@ -39,6 +48,7 @@ function SeccionClientes() {
     }
   }
 
+  // Guarda los cambios de un usuario con PUT a ms_usuario y recarga la tabla.
   const guardar = async (datos: Usuario) => {
     setGuardando(true)
     setMensaje(null)
@@ -54,6 +64,7 @@ function SeccionClientes() {
     }
   }
 
+  // Abre/cierra la lista de pedidos de un cliente. Si se abre, los pide a ms_pedido.
   const mostrarPedidos = async (u: Usuario) => {
     setEditando(null)
     if (verPedidosDe === u.id) {

@@ -1,3 +1,9 @@
+/*
+ * DireccionController.java — LAS RUTAS DE ms_direccion (/api/direcciones)
+ *
+ * Antes de cada operación se revisa con Permisos.verificarDueno(...) que la
+ * dirección sea del usuario del token (un cliente no puede tocar direcciones ajenas).
+ */
 package com.direccion.ms_direccion.controller;
 
 import com.direccion.ms_direccion.model.Direccion;
@@ -26,12 +32,14 @@ public class DireccionController {
     }
 
     @Operation(summary = "Listar todas las direcciones")
+    // GET /api/direcciones -> todas (solo ADMIN, ver SeguridadConfig).
     @GetMapping
     public List<Direccion> listarDirecciones() {
         return direccionService.listarDirecciones();
     }
 
     @Operation(summary = "Listar direcciones de un usuario")
+    // GET /api/direcciones/usuario/2 -> las direcciones del usuario 2.
     @GetMapping("/usuario/{usuarioId}")
     public List<Direccion> listarPorUsuario(@PathVariable Long usuarioId) {
         Permisos.verificarDueno(usuarioId); // solo tus propias direcciones
@@ -41,6 +49,7 @@ public class DireccionController {
     @Operation(summary = "Buscar dirección por ID")
     @ApiResponse(responseCode = "200", description = "Dirección encontrada")
     @ApiResponse(responseCode = "404", description = "Dirección no encontrada")
+    // GET /api/direcciones/5 -> una dirección (si es tuya).
     @GetMapping("/{id}")
     public Direccion buscarDireccion(@PathVariable Long id) {
         Direccion direccion = direccionService.buscarDireccion(id);
@@ -49,6 +58,7 @@ public class DireccionController {
     }
 
     @Operation(summary = "Consultar dirección predeterminada de un usuario")
+    // La dirección predeterminada de un usuario.
     @GetMapping("/usuario/{usuarioId}/predeterminada")
     public Direccion buscarPredeterminada(@PathVariable Long usuarioId) {
         Permisos.verificarDueno(usuarioId);
@@ -58,6 +68,7 @@ public class DireccionController {
     @Operation(summary = "Registrar una nueva dirección")
     @ApiResponse(responseCode = "201", description = "Dirección registrada")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
+    // POST /api/direcciones -> crear (el id lo pone el servidor). Responde 201.
     @PostMapping
     public ResponseEntity<Direccion> crearDireccion(
             @Valid @RequestBody Direccion direccion) {
@@ -72,6 +83,7 @@ public class DireccionController {
     @Operation(summary = "Actualizar una dirección")
     @ApiResponse(responseCode = "200", description = "Dirección actualizada")
     @ApiResponse(responseCode = "404", description = "Dirección no encontrada")
+    // PUT /api/direcciones/5 -> editar una dirección.
     @PutMapping("/{id}")
     public Direccion actualizarDireccion(
             @PathVariable Long id,
@@ -85,6 +97,7 @@ public class DireccionController {
     }
 
     @Operation(summary = "Establecer una dirección como predeterminada")
+    // Marca esta dirección como predeterminada (y desmarca las otras).
     @PatchMapping("/{id}/predeterminada")
     public Direccion establecerPredeterminada(@PathVariable Long id) {
         Permisos.verificarDueno(direccionService.buscarDireccion(id).getUsuarioId());
@@ -94,6 +107,7 @@ public class DireccionController {
     @Operation(summary = "Eliminar una dirección")
     @ApiResponse(responseCode = "204", description = "Dirección eliminada")
     @ApiResponse(responseCode = "404", description = "Dirección no encontrada")
+    // Borra una dirección (si no está usada en algún pedido).
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarDireccion(@PathVariable Long id) {
 

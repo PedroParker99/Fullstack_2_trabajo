@@ -1,3 +1,11 @@
+/*
+ * pedidoService.ts — PETICIONES A ms_pedido (PUERTO 8083)
+ *
+ * Aquí están todas las llamadas relacionadas con pedidos:
+ * listar, crear (desde el carrito), pagar (simulado), ver detalles y cambiar estado.
+ * Recordatorio: ms_pedido a su vez habla con ms_producto (stock),
+ * ms_cupon (descuentos) y ms_direccion (validar la dirección).
+ */
 import type { DetallePedido } from '../models/DetallePedido'
 import type { ItemCarrito } from '../models/ItemCarrito'
 import type { Pedido } from '../models/Pedido'
@@ -25,6 +33,8 @@ export const crearPedido = async (
   items: ItemCarrito[],
   codigoCupon?: string
 ): Promise<Pedido> => {
+  // Armo el cuerpo (body) de la petición: el usuario, la dirección,
+  // el cupón (si hay) y los productos con su cantidad.
   const solicitud = {
     pedido: { usuarioId, direccionId, codigoCupon: codigoCupon ?? null },
     detalles: items.map((item) => ({

@@ -1,3 +1,15 @@
+/*
+ * SesionProvider.tsx — EL QUE MANEJA LA SESIÓN (LOGIN, TOKEN Y LOGOUT)
+ *
+ * Guarda la sesión = { token, usuario } en un useState y en localStorage.
+ * Cosas importantes para el examen:
+ *   - iniciarSesion(token, usuario): se llama después del login o del registro.
+ *   - actualizarDatosSesion(usuario): cuando editas tu perfil (el token no cambia).
+ *   - cerrarSesion(): borra todo.
+ *   - Si el backend responde 401 (token vencido o falso), Axios lanza un evento
+ *     y aquí se escucha para cerrar la sesión sola.
+ *   - También hay un temporizador que cierra la sesión cuando vence el token.
+ */
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Usuario } from '../models/Usuario'

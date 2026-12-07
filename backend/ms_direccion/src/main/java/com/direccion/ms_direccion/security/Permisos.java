@@ -1,3 +1,11 @@
+/*
+ * Permisos.java — REVISAR QUE SEAS EL DUEÑO DE LOS DATOS
+ *
+ * Regla: un CLIENTE solo puede ver o cambiar SUS propias cosas (su id del token
+ * tiene que ser igual al usuarioId de los datos). ADMIN y SERVICIO pueden todo.
+ * Si no se cumple, se responde 403 (Forbidden = "estás conectado, pero no tienes permiso").
+ * Ejemplo: el cliente 2 no puede ver los pedidos del cliente 3.
+ */
 package com.direccion.ms_direccion.security;
 
 import org.springframework.http.HttpStatus;

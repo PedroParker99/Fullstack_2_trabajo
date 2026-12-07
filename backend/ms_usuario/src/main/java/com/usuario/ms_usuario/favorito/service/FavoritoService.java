@@ -1,3 +1,8 @@
+/*
+ * FavoritoService.java — LAS REGLAS DE LOS FAVORITOS
+ *
+ * Lo principal: un usuario no puede marcar dos veces el mismo producto.
+ */
 package com.usuario.ms_usuario.favorito.service;
 
 import com.usuario.ms_usuario.favorito.model.Favorito;
@@ -18,14 +23,17 @@ public class FavoritoService {
         this.favoritoRepository = favoritoRepository;
     }
 
+    // Todos los favoritos.
     public List<Favorito> listarFavoritos() {
         return favoritoRepository.findAll();
     }
 
+    // Los favoritos de una persona.
     public List<Favorito> listarPorUsuario(Long usuarioId) {
         return favoritoRepository.findByUsuarioId(usuarioId);
     }
 
+    // Uno por id; si no existe, 404.
     public Favorito buscarFavorito(Long id) {
         return favoritoRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -34,6 +42,7 @@ public class FavoritoService {
                 ));
     }
 
+    // Agrega un favorito si no estaba repetido (la fecha la pone @PrePersist en Favorito.java).
     public Favorito agregarFavorito(Favorito favorito) {
 
         if (favorito == null ||
@@ -64,6 +73,7 @@ public class FavoritoService {
         return favoritoRepository.save(favorito);
     }
 
+    // Borra un favorito por id.
     public void eliminarFavorito(Long id) {
 
         Favorito favorito = buscarFavorito(id);
@@ -71,6 +81,7 @@ public class FavoritoService {
         favoritoRepository.delete(favorito);
     }
 
+    // Borra el favorito de ese usuario y ese producto.
     public void eliminarPorUsuarioYProducto(Long usuarioId, Long productoId) {
 
         Favorito favorito = favoritoRepository

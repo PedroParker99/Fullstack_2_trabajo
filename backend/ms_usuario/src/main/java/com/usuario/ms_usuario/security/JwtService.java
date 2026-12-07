@@ -1,3 +1,12 @@
+/*
+ * JwtService.java — FABRICAR Y COMPROBAR LOS TOKENS JWT (ms_usuario)
+ *
+ * ms_usuario es el ÚNICO que crea tokens de personas: lo hace al hacer login.
+ * generarToken(usuario): mete dentro del token el id (subject), el correo, el rol
+ *   y la fecha de vencimiento, y lo FIRMA con la clave secreta (jwt.secreto).
+ * validarToken(token): revisa la firma y que no esté vencido; si algo falla, lanza error.
+ * Los otros 4 microservicios tienen la misma clave, así pueden comprobar el token solos.
+ */
 package com.usuario.ms_usuario.security;
 
 import com.usuario.ms_usuario.model.Usuario;
@@ -29,6 +38,7 @@ public class JwtService {
 
     // Crea el token con los datos que los demás servicios necesitarán:
     // quién es (subject = correo), su id y su rol.
+    // Se llama desde UsuarioService.iniciarSesion() cuando el correo y la contraseña están bien.
     public String generarToken(Usuario usuario) {
         Date ahora = new Date();
 
@@ -45,6 +55,7 @@ public class JwtService {
     // Verifica la firma y la fecha de vencimiento, y devuelve los datos del token.
     // Si el token fue modificado o ya venció, lanza una excepción (JwtException).
     // Lo usaremos en el paso 5 para proteger los endpoints.
+    // Devuelve los "claims" (los datos de adentro del token) si el token es válido.
     public Claims validarToken(String token) {
         return Jwts.parser()
                 .verifyWith(clave)

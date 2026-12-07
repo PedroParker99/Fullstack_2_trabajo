@@ -1,6 +1,15 @@
+/*
+ * tematicaService.ts — TEMÁTICAS DE LA TIENDA (DATOS FIJOS)
+ *
+ * Tiene 3 cosas:
+ *   - tematicas: las destacadas de la portada (con imagen y texto).
+ *   - tematicasMenu: los nombres del mega-menú del Navbar (en 3 columnas).
+ *   - encabezados: textos especiales para algunas temáticas (Bluey, Minecraft).
+ */
 import type { TematicaDestacada } from '../models/TematicaDestacada'
 import { crearSlug } from '../utils/texto'
 
+// Temáticas grandes de la portada (cada una se dibuja con SeccionTematica).
 const tematicas: TematicaDestacada[] = [
   {
     id: 1,
@@ -79,6 +88,7 @@ const encabezados: Record<string, EncabezadoTematica> = {
   },
 }
 
+// Funciones "getter": devuelven las listas para que los componentes no las toquen directo.
 export const obtenerTematicasDestacadas = (): TematicaDestacada[] => tematicas
 
 export const obtenerTematicasMenu = (): string[][] => tematicasMenu

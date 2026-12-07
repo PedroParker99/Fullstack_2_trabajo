@@ -1,3 +1,13 @@
+/*
+ * SeguridadConfig.java — LAS REGLAS DE SEGURIDAD DE ms_cupon
+ *
+ * Aquí se decide quién puede usar cada ruta. Resumen:
+ *   - Validar un cupón (GET /api/cupones/validar/{codigo}): CLIENTE, ADMIN o SERVICIO.
+ *   - Consumir / devolver / restaurar un uso: solo SERVICIO (lo hace ms_pedido al comprar o cancelar).
+ *   - Todo lo demás (listar, crear, editar, borrar cupones): solo ADMIN.
+ * Sin token -> 401 (Unauthorized). Con token pero sin el rol -> 403 (Forbidden).
+ * STATELESS: el servidor no guarda sesiones; cada petición trae su token.
+ */
 package com.cupon.ms_cupon.config;
 
 import com.cupon.ms_cupon.security.JwtFiltro;

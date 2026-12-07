@@ -1,3 +1,13 @@
+/*
+ * FormularioPago.tsx — FORMULARIO DE TARJETA (PAGO SIMULADO)
+ *
+ * No es un pago real: es una simulación para la evaluación.
+ * Reglas que conviene recordar para el examen:
+ *   - El número se revisa con el algoritmo de Luhn (utils/tarjeta.ts).
+ *   - Al backend SOLO se mandan el titular y los últimos 4 dígitos.
+ *   - Si la tarjeta termina en 0000, ms_pedido la RECHAZA (pedido CANCELADO).
+ *   - Si no, el pago se APRUEBA y el pedido queda CONFIRMADO.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Pedido } from '../../models/Pedido'

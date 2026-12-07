@@ -1,3 +1,13 @@
+/*
+ * Pedido.java — LA TABLA "pedidos" (db_pedido)
+ *
+ * El "encabezado" de una compra: quién compró (usuarioId), a dónde (direccionId y
+ * el texto direccionEntrega), cuándo, el estado y los montos.
+ * Montos: subtotal (sin descuento) - descuento (del cupón) = total.
+ * Estados: PENDIENTE -> CONFIRMADO (pagado) -> ENVIADO -> ENTREGADO, o CANCELADO.
+ * Los productos comprados no están aquí: van en DetallePedido (una fila por producto).
+ * referenciaCupon: código único de la compra para registrar el uso del cupón en ms_cupon.
+ */
 package com.pedido.ms_pedido.model;
 
 import jakarta.persistence.*;

@@ -1,3 +1,13 @@
+/*
+ * UsoCupon.java — LA TABLA "usos_cupon" (HISTORIAL DE USOS DE UN CUPÓN)
+ *
+ * Cada vez que una compra usa un cupón se guarda una fila aquí, con una
+ * "referencia del pedido" (un código UUID único) y un estado:
+ *   CONSUMIDO -> el uso está contado.   DEVUELTO -> se canceló y se devolvió el uso.
+ * Sirve para no descontar ni devolver dos veces el mismo uso
+ * (por ejemplo, si ms_pedido repite una llamada por un error de red).
+ * @ManyToOne: muchos usos pertenecen a un mismo cupón.
+ */
 package com.cupon.ms_cupon.model;
 
 import jakarta.persistence.*;

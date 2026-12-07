@@ -1,3 +1,11 @@
+/*
+ * usuarioService.ts — PETICIONES A ms_usuario (PUERTO 8087)
+ *
+ * Todas las funciones son "async": esperan (await) la respuesta del backend
+ * y devuelven solo los datos (respuesta.data).
+ * Funciones: obtener usuarios, crear usuario (registro), ingresar (login)
+ * y actualizar los datos de un usuario.
+ */
 import type { Usuario } from '../models/Usuario'
 import type { RespuestaLogin } from '../models/RespuestaLogin'
 import { apiUsuarios } from './api'

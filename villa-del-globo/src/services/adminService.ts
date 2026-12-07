@@ -1,3 +1,10 @@
+/*
+ * adminService.ts — OPCIONES DEL MENÚ LATERAL DEL ADMIN
+ *
+ * Cada opción tiene un id (el que usa AdminPanel para saber qué mostrar),
+ * el texto y el ícono de Bootstrap Icons.
+ * Para agregar una sección nueva al admin: se agrega aquí y en AdminPanel.
+ */
 import type { ItemMenu } from '../models/ItemMenu'
 
 const itemsAdmin: ItemMenu[] = [

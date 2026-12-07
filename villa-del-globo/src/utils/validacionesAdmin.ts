@@ -1,3 +1,9 @@
+/*
+ * validacionesAdmin.ts — REGLAS DE LOS FORMULARIOS DEL ADMIN
+ *
+ * validarCuponNuevo: código, descuento entre 1 y 100, fechas en orden y usos > 0.
+ * validarProductoNuevo: nombre, precio mayor a 0 y stock no negativo.
+ */
 // Validaciones de los formularios del panel admin.
 // Igual que en validaciones.ts: devuelven el mensaje de error, o null si está todo bien.
 // El backend vuelve a validar, pero así el admin ve el error altiro.

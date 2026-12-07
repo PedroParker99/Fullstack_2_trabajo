@@ -1,3 +1,11 @@
+/*
+ * Usuario.java — LA TABLA "usuarios" (db_usuario)
+ *
+ * Nombre, apellido, correo (único), teléfono (9 dígitos), rol y contraseña.
+ * La contraseña se guarda como HASH BCrypt (ej: $2a$10$...), nunca en texto normal.
+ * @JsonProperty(access = WRITE_ONLY): la contraseña se puede RECIBIR en el JSON,
+ * pero nunca se DEVUELVE en las respuestas (así no se filtra).
+ */
 package com.usuario.ms_usuario.model;
 
 import jakarta.persistence.*;

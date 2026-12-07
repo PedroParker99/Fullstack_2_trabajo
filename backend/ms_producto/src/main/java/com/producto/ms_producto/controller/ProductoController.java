@@ -1,3 +1,8 @@
+/*
+ * ProductoController.java — LAS RUTAS DE ms_producto (/api/productos)
+ *
+ * Ver productos es público; crear, editar y borrar es solo para ADMIN (SeguridadConfig).
+ */
 package com.producto.ms_producto.controller;
 
 import com.producto.ms_producto.model.Producto;
@@ -25,6 +30,7 @@ public class ProductoController {
         this.productoService = productoService;
     }
 
+    // GET /api/productos -> el catálogo completo (lo usa toda la tienda).
     @GetMapping
     public List<Producto> listarProductos() {
         return productoService.listarProductos();
@@ -33,17 +39,20 @@ public class ProductoController {
     @Operation(summary = "Buscar un producto por su ID")
     @ApiResponse(responseCode = "200", description = "Producto encontrado")
     @ApiResponse(responseCode = "404", description = "Producto no encontrado")
+    // GET /api/productos/5 -> un producto.
     @GetMapping("/{id}")
     public Producto buscarProducto(@PathVariable Long id) {
         return productoService.buscarProducto(id);
     }
 
+    // POST /api/productos -> crear producto (admin). Responde 201.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Producto guardarProducto(@Valid @RequestBody Producto producto) {
         return productoService.guardarProducto(producto);
     }
 
+    // PUT /api/productos/5 -> editar producto (admin).
     @PutMapping("/{id}")
     public Producto actualizarProducto(
             @PathVariable Long id,
@@ -52,6 +61,7 @@ public class ProductoController {
         return productoService.actualizarProducto(id, producto);
     }
 
+    // DELETE /api/productos/5 -> borrar producto (admin). Responde 204.
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminarProducto(@PathVariable Long id) {

@@ -1,3 +1,9 @@
+/*
+ * UsuarioController.java — LAS RUTAS DE ms_usuario (/api/usuarios)
+ *
+ * Registro y login son públicos. Lo demás necesita token, y con Permisos
+ * se revisa que un cliente solo vea o edite SU propia cuenta.
+ */
 package com.usuario.ms_usuario.controller;
 
 import com.usuario.ms_usuario.model.Usuario;
@@ -28,6 +34,7 @@ public class UsuarioController {
     }
 
     @Operation(summary = "Listar todos los usuarios")
+    // GET /api/usuarios -> todos (solo ADMIN).
     @GetMapping
     public List<Usuario> listarUsuarios() {
         return usuarioService.listarUsuarios();
@@ -36,6 +43,7 @@ public class UsuarioController {
     @Operation(summary = "Buscar un usuario por su ID")
     @ApiResponse(responseCode = "200", description = "Usuario encontrado")
     @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
+    // GET /api/usuarios/2 -> un usuario (si eres tú, o si eres admin/servicio).
     @GetMapping("/{id}")
     public Usuario buscarUsuario(@PathVariable Long id) {
         Permisos.verificarDueno(id); // un cliente solo puede ver su propia cuenta
@@ -46,6 +54,7 @@ public class UsuarioController {
     @ApiResponse(responseCode = "201", description = "Usuario registrado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
     @ApiResponse(responseCode = "409", description = "Correo ya registrado")
+    // POST /api/usuarios -> registro de una cuenta nueva. Responde 201.
     @PostMapping
     public ResponseEntity<Usuario> crearUsuario(@Valid @RequestBody Usuario usuario) {
         Usuario nuevoUsuario = usuarioService.crearUsuario(usuario);
@@ -55,6 +64,7 @@ public class UsuarioController {
     @Operation(summary = "Iniciar sesión: devuelve un token JWT y los datos del usuario")
     @ApiResponse(responseCode = "200", description = "Sesión iniciada")
     @ApiResponse(responseCode = "401", description = "Correo o contraseña incorrectos")
+    // POST /api/usuarios/login -> devuelve { token, usuario } o 401 si los datos están mal.
     @PostMapping("/login")
     public LoginResponse iniciarSesion(@Valid @RequestBody LoginRequest solicitud) {
         return usuarioService.iniciarSesion(solicitud);
@@ -64,6 +74,7 @@ public class UsuarioController {
     @ApiResponse(responseCode = "200", description = "Usuario actualizado")
     @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
     @ApiResponse(responseCode = "409", description = "Correo ya registrado")
+    // PUT /api/usuarios/2 -> editar datos.
     @PutMapping("/{id}")
     public Usuario actualizarUsuario(
             @PathVariable Long id,
@@ -83,6 +94,7 @@ public class UsuarioController {
     @Operation(summary = "Eliminar un usuario")
     @ApiResponse(responseCode = "204", description = "Usuario eliminado")
     @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
+    // DELETE /api/usuarios/2 -> borrar (solo ADMIN).
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
         usuarioService.eliminarUsuario(id);

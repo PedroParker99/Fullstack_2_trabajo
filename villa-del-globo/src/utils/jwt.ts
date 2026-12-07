@@ -1,3 +1,11 @@
+/*
+ * jwt.ts — LEER EL TOKEN JWT EN EL NAVEGADOR
+ *
+ * El token lo crea ms_usuario al hacer login. Aquí solo lo LEEMOS para saber
+ * cuándo vence (exp) y no seguir usando un token que ya no sirve.
+ * El frontend NO puede comprobar si el token es auténtico: eso lo hace el backend
+ * con la clave secreta (en JwtService.java).
+ */
 // Lectura de un token JWT en el navegador.
 // Un JWT tiene 3 partes separadas por puntos: encabezado.datos.firma
 // La parte de "datos" es JSON en Base64URL: se puede LEER sin la clave secreta.

@@ -1,3 +1,12 @@
+/*
+ * CorsConfig.java — PERMISO PARA QUE REACT LE HABLE A MS_PRODUCTO
+ *
+ * El navegador, por seguridad, bloquea las peticiones de una página (localhost:5173)
+ * a otra dirección distinta (localhost:8081). Eso se llama CORS.
+ * Aquí le decimos al backend: "acepta peticiones que vengan de http://localhost:5173",
+ * con los métodos GET, POST, PUT, PATCH, DELETE y cualquier encabezado (incluido Authorization, el del token).
+ * SeguridadConfig usa esta configuración con .cors(...).
+ */
 package com.producto.ms_producto.config;
 
 import org.springframework.context.annotation.Bean;

@@ -1,3 +1,9 @@
+/*
+ * CategoriaCard.tsx — TARJETA DE UNA CATEGORÍA (PORTADA)
+ *
+ * Componente pequeño que recibe una categoría (nombre, imagen y ruta)
+ * y la dibuja como una tarjeta con enlace. En Home se repite con .map().
+ */
 import { Link } from 'react-router'
 import type { Categoria } from '../models/Categoria'
 
@@ -7,6 +13,7 @@ interface CategoriaCardProps {
 
 function CategoriaCard({ categoria }: CategoriaCardProps) {
 
+  // "Desestructuración": saco las 3 propiedades del objeto para escribir menos.
   const { nombre, imagen, ruta } = categoria
 
   return (

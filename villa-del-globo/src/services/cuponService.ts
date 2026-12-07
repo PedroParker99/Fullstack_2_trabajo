@@ -1,3 +1,9 @@
+/*
+ * cuponService.ts — PETICIONES A ms_cupon (PUERTO 8088) Y CÁLCULO DEL DESCUENTO
+ *
+ * Para la tienda: validarCupon() y calcularDescuento().
+ * Para el admin: obtenerCupones(), crearCupon(), actualizarCupon() y estadoCupon().
+ */
 import type { Cupon } from '../models/Cupon'
 import { apiCupones } from './api'
 

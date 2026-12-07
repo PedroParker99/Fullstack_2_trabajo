@@ -1,3 +1,11 @@
+/*
+ * Registro.tsx — PÁGINA PARA CREAR UNA CUENTA (/registro)
+ *
+ * Valida los datos en el navegador (contraseña de 8+ caracteres, que coincida
+ * la confirmación y teléfono de 9 dígitos), luego crea la cuenta en ms_usuario
+ * (POST /api/usuarios) y después hace el login automático para dejarte conectado.
+ * El backend le pone el id y el rol CLIENTE: nadie se puede registrar como ADMIN.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -8,6 +16,7 @@ import type { NuevoUsuario } from '../services/usuarioService'
 import { obtenerMensajeError } from '../utils/errores'
 import { LARGO_MINIMO_CONTRASENA, validarContrasena, validarTelefono } from '../utils/validaciones'
 
+// Valores iniciales del formulario (todo vacío).
 const formularioVacio: NuevoUsuario = {
   nombre: '',
   apellido: '',

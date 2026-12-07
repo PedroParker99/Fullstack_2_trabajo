@@ -1,8 +1,16 @@
+/*
+ * FormularioProducto.tsx — EL ADMIN AGREGA UN PRODUCTO AL CATÁLOGO
+ *
+ * Pide nombre, descripción, precio, stock inicial, categoría, temática e imagen.
+ * Valida con validarProductoNuevo y llama a onGuardar() (de SeccionProductos),
+ * que crea el producto en ms_producto y además su registro de inventario.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { NuevoProducto } from '../../services/productoApiService'
 import { validarProductoNuevo } from '../../utils/validacionesAdmin'
 
+// Las mismas categorías que usa la tienda (deben coincidir con las de Producto.ts).
 const categorias = ['Set Decoración', 'Globos', 'Manteles', 'Vasos y Vajilla', 'Piñatas', 'Accesorios']
 
 // Imágenes que ya están en public/img. Como no tenemos subida de archivos,
@@ -32,6 +40,8 @@ function FormularioProducto({ tematicas, guardando, onGuardar }: FormularioProdu
   const [imagenUrl, setImagenUrl] = useState(imagenesDisponibles[0])
   const [error, setError] = useState<string | null>(null)
 
+  // Al enviar: valido; si está bien, mando los datos al padre. El stock va aparte
+  // porque se guarda en el inventario, no en el producto.
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     const problema = validarProductoNuevo({ nombre, precio, stock })

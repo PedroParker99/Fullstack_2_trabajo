@@ -1,3 +1,15 @@
+/*
+ * Ingresar.tsx — PÁGINA DE LOGIN (/ingresar)
+ *
+ * Pasos del login:
+ *   1. La persona escribe correo y contraseña.
+ *   2. Se manda POST /api/usuarios/login a ms_usuario (puerto 8087).
+ *   3. ms_usuario compara la contraseña con el hash BCrypt guardado en la base de datos.
+ *   4. Si está bien responde { token, usuario }; si no, responde 401.
+ *   5. Guardo la sesión con iniciarSesion() y redirijo:
+ *      la página que quería ver; si no, admin -> /admin y cliente -> /coleccion.
+ * Cuentas de prueba: admin@villadelglobo.cl / pedro.cliente@villadelglobo.cl con Clave1234.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'

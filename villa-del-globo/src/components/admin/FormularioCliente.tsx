@@ -1,3 +1,12 @@
+/*
+ * FormularioCliente.tsx — EL ADMIN CREA UN CLIENTE A MANO
+ *
+ * Formulario "controlado": cada input muestra lo que hay en el estado "datos"
+ * y cada vez que se escribe algo se actualiza el estado con cambiar().
+ * Antes de guardar se valida con las mismas funciones del registro
+ * (validarContrasena, validarTelefono) y luego se llama a onGuardar(),
+ * que es la función de SeccionClientes que hace el POST a ms_usuario.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { NuevoUsuario } from '../../services/usuarioService'
@@ -8,6 +17,7 @@ interface FormularioClienteProps {
   onGuardar: (datos: NuevoUsuario) => void
 }
 
+// Valores iniciales: todo vacío. También lo uso para limpiar el formulario después de guardar.
 const vacio: NuevoUsuario = { nombre: '', apellido: '', correo: '', telefono: '', contrasena: '' }
 
 // Formulario para que el admin registre un cliente a mano
@@ -18,6 +28,7 @@ function FormularioCliente({ guardando, onGuardar }: FormularioClienteProps) {
   const [verContrasena, setVerContrasena] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Un solo manejador para todos los campos: [campo] cambia solo la propiedad que se escribió.
   const cambiar = (campo: keyof NuevoUsuario, valor: string) => {
     setDatos((actual) => ({ ...actual, [campo]: valor }))
   }

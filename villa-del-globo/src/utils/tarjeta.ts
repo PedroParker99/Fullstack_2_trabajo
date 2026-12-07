@@ -1,3 +1,10 @@
+/*
+ * tarjeta.ts — VALIDACIONES DE LA TARJETA (PAGO SIMULADO)
+ *
+ * Funciones para revisar número (Luhn), vencimiento (MM/AA) y CVV (3 o 4 dígitos),
+ * más un par de ayudas para dar formato al número mientras se escribe.
+ * Tienen tests en tarjeta.test.ts.
+ */
 // Validaciones de la tarjeta para el pago simulado.
 // Ninguna de estas funciones guarda ni envía la tarjeta: solo revisan
 // que lo que escribió la persona tenga sentido antes de "pagar".

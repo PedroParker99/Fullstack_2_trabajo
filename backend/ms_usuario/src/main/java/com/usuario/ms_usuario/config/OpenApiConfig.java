@@ -1,3 +1,11 @@
+/*
+ * OpenApiConfig.java — CONFIGURACIÓN DE SWAGGER (DOCUMENTACIÓN DE LA API)
+ *
+ * Swagger es una página para ver y probar los endpoints sin usar Postman:
+ *   http://localhost:8087/swagger-ui.html
+ * Aquí se pone el título de la API y se agrega el botón "Authorize",
+ * donde se pega el token JWT para probar los endpoints protegidos.
+ */
 package com.usuario.ms_usuario.config;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;

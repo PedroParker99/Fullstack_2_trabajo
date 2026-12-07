@@ -1,11 +1,24 @@
+/*
+ * Navbar.tsx — LA BARRA DE ARRIBA DE LA TIENDA
+ *
+ * Contiene: logo, buscador, menú "Mi cuenta", el ícono del carrito con su
+ * contador y el menú de navegación con el mega-menú de temáticas.
+ * Lee dos "contextos":
+ *   - useCarrito -> para saber cuántos productos hay (el numerito del carrito).
+ *   - useSesion  -> para saber si hay alguien conectado y mostrar su nombre,
+ *                   el botón "Cerrar sesión" o el acceso al panel admin.
+ */
 import { Link, NavLink } from "react-router";
 import { useCarrito } from "../hooks/useCarrito";
 import { useSesion } from "../hooks/useSesion";
 import { obtenerTematicasMenu } from "../services/tematicaService";
 import { crearSlug } from "../utils/texto";
 
+// Las temáticas del mega-menú vienen de tematicaService (3 columnas de nombres).
+// Se calculan una vez, fuera del componente, porque no cambian.
 const tematicas = obtenerTematicasMenu();
 
+// cantidadTotal = suma de unidades del carrito (lo muestra el globito rojo).
 function Navbar() {
   const { cantidadTotal } = useCarrito();
   const { usuario, cerrarSesion } = useSesion();

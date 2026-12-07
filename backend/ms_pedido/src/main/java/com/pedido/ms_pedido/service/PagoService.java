@@ -1,3 +1,13 @@
+/*
+ * PagoService.java — LA LÓGICA DEL PAGO SIMULADO
+ *
+ * Reglas (preguntas típicas de examen):
+ *   - Solo el dueño del pedido lo puede pagar.
+ *   - Solo se paga un pedido PENDIENTE (no se puede pagar dos veces).
+ *   - Tarjeta terminada en 0000 -> RECHAZADO -> el pedido pasa a CANCELADO
+ *     (y se devuelven solos el stock y el uso del cupón).
+ *   - Cualquier otra -> APROBADO -> el pedido pasa a CONFIRMADO.
+ */
 package com.pedido.ms_pedido.service;
 
 import com.pedido.ms_pedido.dto.PagoRequest;

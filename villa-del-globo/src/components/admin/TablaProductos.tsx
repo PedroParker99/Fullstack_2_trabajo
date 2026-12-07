@@ -1,3 +1,9 @@
+/*
+ * TablaProductos.tsx — TABLA SIMPLE DE PRODUCTOS
+ *
+ * Recibe los productos y una función onEliminar por props.
+ * Cada fila tiene un botón que llama a onEliminar(id) para avisarle al padre.
+ */
 import type { Producto } from '../../models/Producto'
 import { formatearPrecio } from '../../utils/formato'
 

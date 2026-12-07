@@ -1,3 +1,10 @@
+/*
+ * MisFavoritos.tsx — "MIS FAVORITOS" EN EL PERFIL
+ *
+ * Junta dos cosas: la lista de ids favoritos (useFavoritos, guardada en el navegador)
+ * y el catálogo de productos (useProductos, desde ms_producto).
+ * Con filter me quedo solo con los productos cuyo id está en favoritos.
+ */
 import { Link } from 'react-router'
 import { useFavoritos } from '../../hooks/useFavoritos'
 import { useProductos } from '../../hooks/useProductos'
@@ -5,9 +12,11 @@ import TarjetaColeccion from '../TarjetaColeccion'
 
 function MisFavoritos() {
 
+  // favoritos = lista de ids, por ejemplo [3, 7, 12].
   const { favoritos } = useFavoritos()
   const { productos, cargando, error } = useProductos()
 
+  // Solo los productos que están marcados con el corazón.
   const productosFavoritos = productos.filter(
     (producto) => favoritos.includes(producto.id)
   )

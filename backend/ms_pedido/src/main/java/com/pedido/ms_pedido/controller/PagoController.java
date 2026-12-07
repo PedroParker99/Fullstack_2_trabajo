@@ -1,3 +1,9 @@
+/*
+ * PagoController.java — LA RUTA DEL PAGO SIMULADO
+ *
+ * POST /api/pedidos/{id}/pago con { titular, ultimos4 }.
+ * Le pasa todo a PagoService, que decide si se aprueba o se rechaza.
+ */
 package com.pedido.ms_pedido.controller;
 
 import com.pedido.ms_pedido.dto.PagoRequest;

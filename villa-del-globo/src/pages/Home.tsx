@@ -1,3 +1,11 @@
+/*
+ * Home.tsx — PÁGINA DE INICIO (PORTADA)
+ *
+ * Arma la portada con varias secciones: banner, beneficios, temáticas,
+ * productos destacados, carrusel, temáticas destacadas y "sobre nosotros".
+ * Las categorías y temáticas vienen de datos fijos (services), pero los
+ * productos vienen de ms_producto con el hook useProductos.
+ */
 import { Link } from 'react-router'
 import CarruselProductos from '../components/CarruselProductos'
 import CategoriaCard from '../components/CategoriaCard'
@@ -14,12 +22,14 @@ function Home() {
   const { productos, cargando, error } = useProductos()
 
   // Seleccionar productos disponibles
+  // Solo muestro en la portada los productos que se pueden comprar (con stock).
   const disponibles = productos.filter(
     (producto) =>
       producto.disponible &&
       (producto.stock === undefined || producto.stock > 0)
   )
 
+  // Los primeros 4 van como "destacados" y del 5 al 16 van al carrusel.
   const destacados = disponibles.slice(0, 4)
   const productosCarrusel = disponibles.slice(4, 16)
 

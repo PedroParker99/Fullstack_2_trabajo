@@ -1,3 +1,10 @@
+/*
+ * EncabezadoSeccion.tsx — TÍTULO + BOTÓN "CREAR" DE CADA SECCIÓN DEL ADMIN
+ *
+ * Componente reutilizable: lo usan Pedidos, Productos, Clientes y Descuentos.
+ * El botón cambia su texto según si el formulario está abierto o cerrado
+ * (por ejemplo "Nuevo cupón" / "Cerrar formulario").
+ */
 interface EncabezadoSeccionProps {
   titulo: string
   descripcion: string

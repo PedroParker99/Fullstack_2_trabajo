@@ -1,3 +1,14 @@
+/*
+ * SeguridadConfig.java — LAS REGLAS DE SEGURIDAD DE ms_usuario
+ *
+ * Tiene dos "beans" (objetos que Spring crea y comparte):
+ *   1. passwordEncoder: BCrypt, para guardar las contraseñas encriptadas (hash).
+ *   2. cadenaDeSeguridad: las reglas de acceso:
+ *      - Registrarse (POST /api/usuarios) y login: PÚBLICOS (aún no tienes token).
+ *      - Listar todos los usuarios o favoritos y borrar usuarios: solo ADMIN.
+ *      - Lo demás: con token, y Permisos revisa que sean tus datos.
+ * Sin token -> 401. Con token pero sin permiso -> 403.
+ */
 package com.usuario.ms_usuario.config;
 
 import com.usuario.ms_usuario.security.JwtFiltro;

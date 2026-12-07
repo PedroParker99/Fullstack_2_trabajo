@@ -1,3 +1,9 @@
+/*
+ * ubicacionService.ts — REGIONES Y COMUNAS DE CHILE
+ *
+ * Lee el archivo src/data/regiones.json (16 regiones con sus comunas)
+ * y ofrece funciones para llenar los <select> del formulario de dirección.
+ */
 import type { Region } from '../models/Region'
 import datosRegiones from '../data/regiones.json'
 

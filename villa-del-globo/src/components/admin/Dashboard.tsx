@@ -1,3 +1,16 @@
+/*
+ * Dashboard.tsx — RESUMEN DEL PANEL DE ADMINISTRACIÓN
+ *
+ * Es lo primero que ve el admin al entrar a /admin.
+ * Pide datos a 3 microservicios al mismo tiempo usando el hook useDatosApi:
+ *   - ms_pedido   (puerto 8083) -> pedidos, total vendido, pendientes.
+ *   - ms_usuario  (puerto 8087) -> cuántos clientes hay.
+ *   - ms_producto (puerto 8081) -> productos e inventarios (stock crítico).
+ * Con eso arma las "tarjetas" de números (KPIs), los últimos pedidos
+ * y la lista de productos con poco stock.
+ * onIr(...) es una función que le pasa AdminPanel para cambiar de sección
+ * cuando se aprieta un botón de "acceso rápido".
+ */
 import { Link } from 'react-router'
 import { useDatosApi } from '../../hooks/useDatosApi'
 import { useSesion } from '../../hooks/useSesion'
@@ -20,9 +33,11 @@ function Dashboard({ onIr }: DashboardProps) {
   const productos = useDatosApi(obtenerProductosBackend, [])
   const inventarios = useDatosApi(obtenerInventarios, [])
 
+  // Suma del total de todos los pedidos que no están cancelados (reduce = ir acumulando).
   const totalVentas = pedidos.datos
     .filter((p) => p.estado !== 'CANCELADO')
     .reduce((suma, p) => suma + p.total, 0)
+  // Cuántos pedidos siguen esperando (estado PENDIENTE).
   const pendientes = pedidos.datos.filter((p) => p.estado === 'PENDIENTE').length
   const clientes = usuarios.datos.filter((u) => u.rol === 'CLIENTE').length
 
@@ -31,15 +46,20 @@ function Dashboard({ onIr }: DashboardProps) {
     .filter((i) => i.cantidadDisponible <= i.stockMinimo)
     .map((i) => ({ ...i, producto: productos.datos.find((p) => p.id === i.productoId) }))
 
+  // Copio la lista con [...] para no desordenar la original, la ordeno del más nuevo
+  // al más antiguo (id más grande primero) y me quedo con 5.
   const ultimosPedidos = [...pedidos.datos].sort((a, b) => b.id - a.id).slice(0, 5)
 
+  // Los pedidos solo guardan el id del usuario: busco su nombre en la lista de ms_usuario.
   const nombreCliente = (usuarioId: number) => {
     const u = usuarios.datos.find((x) => x.id === usuarioId)
     return u ? `${u.nombre} ${u.apellido}` : `Usuario #${usuarioId}`
   }
 
+  // Si cualquiera de las 4 peticiones falló, muestro el primer error (?? = "si es null, prueba el siguiente").
   const error = pedidos.error ?? usuarios.error ?? productos.error ?? inventarios.error
 
+  // Pequeña función que dibuja una tarjeta de número (así no repito el mismo HTML 4 veces).
   const tarjeta = (titulo: string, valor: string, icono: string, color: string, detalle: string) => (
     <div className="col-sm-6 col-xl-3">
       <div className={`card border-0 shadow-sm h-100 border-start border-${color} border-4`}>

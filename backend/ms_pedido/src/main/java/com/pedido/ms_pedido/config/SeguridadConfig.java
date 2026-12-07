@@ -1,3 +1,12 @@
+/*
+ * SeguridadConfig.java — LAS REGLAS DE SEGURIDAD DE ms_pedido
+ *
+ * Resumen:
+ *   - Listar todos los pedidos, cambiar el estado o borrar: solo ADMIN.
+ *   - Preguntar si una dirección tiene pedidos: SERVICIO (ms_direccion) o ADMIN.
+ *   - Crear, pagar y ver mis pedidos: cualquiera con token (y Permisos revisa que sean tuyos).
+ * Sin token -> 401. Con token pero sin permiso -> 403.
+ */
 package com.pedido.ms_pedido.config;
 
 import com.pedido.ms_pedido.security.JwtFiltro;

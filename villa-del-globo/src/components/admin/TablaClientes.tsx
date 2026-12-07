@@ -1,3 +1,9 @@
+/*
+ * TablaClientes.tsx — TABLA SIMPLE DE CLIENTES
+ *
+ * Recibe la lista de usuarios por props y dibuja una fila por cada uno con .map().
+ * No pide datos por su cuenta: solo muestra lo que le pasan (componente "de presentación").
+ */
 import type { Usuario } from '../../models/Usuario'
 
 interface TablaClientesProps {

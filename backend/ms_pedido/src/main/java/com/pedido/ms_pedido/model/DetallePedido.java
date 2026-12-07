@@ -1,3 +1,10 @@
+/*
+ * DetallePedido.java — LA TABLA "detalles_pedido" (db_pedido)
+ *
+ * Cada fila es un producto dentro de un pedido: qué producto, cuántos,
+ * a qué precio se vendió (precioUnitario) y el subtotal (precio x cantidad).
+ * Se guarda el precio del momento: si mañana el producto sube, el pedido antiguo no cambia.
+ */
 package com.pedido.ms_pedido.model;
 
 import jakarta.persistence.*;

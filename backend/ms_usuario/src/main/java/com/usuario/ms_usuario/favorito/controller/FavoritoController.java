@@ -1,3 +1,8 @@
+/*
+ * FavoritoController.java — LAS RUTAS DE FAVORITOS (/api/favoritos)
+ *
+ * Con Permisos se revisa que cada cliente solo vea, agregue o borre SUS favoritos.
+ */
 package com.usuario.ms_usuario.favorito.controller;
 
 import com.usuario.ms_usuario.favorito.model.Favorito;
@@ -26,12 +31,14 @@ public class FavoritoController {
     }
 
     @Operation(summary = "Listar todos los favoritos")
+    // Todos los favoritos (solo ADMIN).
     @GetMapping
     public List<Favorito> listarFavoritos() {
         return favoritoService.listarFavoritos();
     }
 
     @Operation(summary = "Listar favoritos de un usuario")
+    // Los favoritos de un usuario.
     @GetMapping("/usuario/{usuarioId}")
     public List<Favorito> listarPorUsuario(@PathVariable Long usuarioId) {
         Permisos.verificarDueno(usuarioId); // solo tus propios favoritos
@@ -41,6 +48,7 @@ public class FavoritoController {
     @Operation(summary = "Buscar favorito por ID")
     @ApiResponse(responseCode = "200", description = "Favorito encontrado")
     @ApiResponse(responseCode = "404", description = "Favorito no encontrado")
+    // Un favorito por id.
     @GetMapping("/{id}")
     public Favorito buscarFavorito(@PathVariable Long id) {
         Favorito favorito = favoritoService.buscarFavorito(id);
@@ -52,6 +60,7 @@ public class FavoritoController {
     @ApiResponse(responseCode = "201", description = "Favorito agregado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
     @ApiResponse(responseCode = "409", description = "El producto ya está en favoritos")
+    // Agregar un favorito. Responde 201.
     @PostMapping
     public ResponseEntity<Favorito> agregarFavorito(
             @Valid @RequestBody Favorito favorito) {
@@ -66,6 +75,7 @@ public class FavoritoController {
     @Operation(summary = "Eliminar favorito por ID")
     @ApiResponse(responseCode = "204", description = "Favorito eliminado")
     @ApiResponse(responseCode = "404", description = "Favorito no encontrado")
+    // Borrar un favorito por su id.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarFavorito(@PathVariable Long id) {
 
@@ -79,6 +89,7 @@ public class FavoritoController {
     @Operation(summary = "Eliminar un producto de los favoritos de un usuario")
     @ApiResponse(responseCode = "204", description = "Producto eliminado de favoritos")
     @ApiResponse(responseCode = "404", description = "El producto no está en favoritos")
+    // Borrar un favorito sabiendo el usuario y el producto (más cómodo desde la tienda).
     @DeleteMapping("/usuario/{usuarioId}/producto/{productoId}")
     public ResponseEntity<Void> eliminarPorUsuarioYProducto(
             @PathVariable Long usuarioId,

@@ -1,3 +1,11 @@
+/*
+ * CampoCupon.tsx — CAMPO "CÓDIGO DE DESCUENTO" DEL CHECKOUT
+ *
+ * La persona escribe un código y se valida en ms_cupon (GET /api/cupones/validar/{codigo}).
+ * Si el cupón sirve, se lo entrega al padre con onAplicar(cupon).
+ * Si no sirve (no existe, vencido, sin usos...), muestra el mensaje que mandó el backend.
+ * Se usa en el Checkout y también en el FormularioPedido del admin.
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Cupon } from '../../models/Cupon'
@@ -17,6 +25,7 @@ function CampoCupon({ cupon, onAplicar, onQuitar }: CampoCuponProps) {
   const [validando, setValidando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Valida el código en el backend. "validando" sirve para desactivar el botón mientras espera.
   const aplicar = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     if (!codigo.trim()) return

@@ -1,5 +1,14 @@
+/*
+ * favoritoService.ts — GUARDAR LOS FAVORITOS EN EL NAVEGADOR
+ *
+ * Los favoritos no van al backend: se guardan en localStorage como una lista de ids.
+ * Cada usuario tiene su propia "clave", así los favoritos de una cuenta
+ * no se mezclan con los de otra en el mismo computador.
+ * Cuando cambian, se dispara un evento (EVENTO_FAVORITOS) para avisar a toda la app.
+ */
 const CLAVE_FAVORITOS = 'villa-del-globo-favoritos'
 
+// Nombre del evento propio que se lanza al cambiar los favoritos.
 export const EVENTO_FAVORITOS = 'favoritos-actualizados'
 
 // Clave independiente para cada usuario

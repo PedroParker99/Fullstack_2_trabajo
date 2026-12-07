@@ -1,3 +1,15 @@
+/*
+ * JwtFiltro.java — EL "PORTERO" QUE REVISA EL TOKEN EN CADA PETICIÓN
+ *
+ * Se ejecuta UNA vez por cada petición que llega a ms_pedido (OncePerRequestFilter).
+ * Pasos:
+ *   1. Busca el encabezado "Authorization: Bearer <token>".
+ *   2. Si no hay token, deja pasar la petición SIN usuario
+ *      (después SeguridadConfig decide si esa ruta era pública o responde 401).
+ *   3. Si hay token, lo valida con JwtService (firma y fecha de vencimiento).
+ *   4. Si es válido, le dice a Spring quién es el usuario y su rol (ROLE_CLIENTE,
+ *      ROLE_ADMIN o ROLE_SERVICIO). Con eso funcionan los hasRole(...) y los permisos.
+ */
 package com.pedido.ms_pedido.security;
 
 import io.jsonwebtoken.Claims;

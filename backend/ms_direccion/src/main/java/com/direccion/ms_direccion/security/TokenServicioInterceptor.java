@@ -1,3 +1,11 @@
+/*
+ * TokenServicioInterceptor.java — TOKEN PARA QUE MS_DIRECCION HABLE CON OTROS MICROSERVICIOS
+ *
+ * Problema: los otros microservicios piden token, pero cuando ms_direccion les hace una
+ * llamada no hay ninguna persona detrás. Solución: este interceptor fabrica un
+ * "token de servicio" (rol SERVICIO, dura 5 minutos) y se lo pone a cada petición
+ * que sale por RestClient, en el encabezado Authorization.
+ */
 package com.direccion.ms_direccion.security;
 
 import org.springframework.http.HttpRequest;

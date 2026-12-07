@@ -1,3 +1,10 @@
+/*
+ * productoService.ts — PRODUCTOS DE EJEMPLO (DATOS FIJOS)
+ *
+ * Esta lista viene de la primera evaluación (cuando la tienda era HTML).
+ * Hoy la tienda usa los productos reales de ms_producto (productoApiService),
+ * pero esta lista se mantiene para los tests y como respaldo.
+ */
 import type { Producto } from '../models/Producto'
 
 const productos: Producto[] = [

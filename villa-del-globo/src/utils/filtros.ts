@@ -1,3 +1,11 @@
+/*
+ * filtros.ts — FILTRAR Y ORDENAR PRODUCTOS (PÁGINA COLECCIÓN)
+ *
+ * filtrarProductos(): deja solo los productos que cumplen TODAS las condiciones
+ *   (búsqueda por palabras, categorías, disponibilidad y rango de precios).
+ * ordenarProductos(): los ordena por precio (menor/mayor), por nombre o como vienen.
+ * Son funciones puras (no tocan React), por eso se pueden probar con tests.
+ */
 import type { Filtros, OrdenProductos } from '../models/Filtros'
 import type { Producto } from '../models/Producto'
 import { normalizarTexto } from './texto'

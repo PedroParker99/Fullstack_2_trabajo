@@ -1,3 +1,13 @@
+/*
+ * FormularioDireccion.tsx — AGREGAR O EDITAR UNA DIRECCIÓN
+ *
+ * Lo usan el Perfil y el FormularioPedido del admin.
+ * Las regiones y comunas salen del archivo src/data/regiones.json
+ * (a través de ubicacionService): primero eliges la región y el segundo
+ * <select> se llena con las comunas de esa región.
+ * "inicial" son los datos con los que parte (vacíos para una nueva,
+ * o los de la dirección cuando se está editando).
+ */
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { DatosDireccion } from '../../services/direccionService'

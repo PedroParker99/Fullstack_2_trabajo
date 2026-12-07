@@ -1,3 +1,12 @@
+/*
+ * UsuarioService.java — LAS REGLAS DE LOS USUARIOS
+ *
+ * - Registro: el correo no se puede repetir, el rol siempre es CLIENTE
+ *   y la contraseña se guarda encriptada con BCrypt.
+ * - Login: compara la contraseña escrita con el hash (passwordEncoder.matches)
+ *   y, si coincide, genera el token con JwtService.
+ * - Editar: no toca la contraseña, y un cliente no puede cambiarse el rol.
+ */
 package com.usuario.ms_usuario.service;
 
 import com.usuario.ms_usuario.dto.LoginRequest;
@@ -28,10 +37,12 @@ public class UsuarioService {
         this.jwtService = jwtService;
     }
 
+    // Todos los usuarios.
     public List<Usuario> listarUsuarios() {
         return usuarioRepository.findAll();
     }
 
+    // Un usuario por id; si no existe, 404.
     public Usuario buscarUsuario(Long id) {
         return usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -122,6 +133,7 @@ public class UsuarioService {
         return usuarioRepository.save(usuario);
     }
 
+    // Borra un usuario (primero revisa que exista).
     public void eliminarUsuario(Long id) {
 
         Usuario usuario = buscarUsuario(id);

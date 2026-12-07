@@ -1,3 +1,22 @@
+/*
+ * PedidoService.java — EL CORAZÓN DE LA TIENDA (CREAR, CANCELAR Y CAMBIAR PEDIDOS)
+ *
+ * Es el service más grande porque coordina a los otros 4 microservicios:
+ *   ms_usuario   -> ¿existe el usuario?
+ *   ms_direccion -> ¿existe la dirección y es de ese usuario?
+ *   ms_producto  -> precio actual y stock; descontar o devolver stock.
+ *   ms_cupon     -> validar el cupón y contar (o devolver) el uso.
+ *
+ * Crear un pedido, paso a paso:
+ *   1. Validar usuario, dirección y que traiga productos.
+ *   2. Revisar el stock y el precio REAL de cada producto (no se confía en el precio de React).
+ *   3. Si hay cupón, validarlo y calcular el descuento.
+ *   4. Descontar el stock, consumir el uso del cupón y guardar el pedido y sus detalles.
+ *   5. Si algo falla a la mitad, se "compensa": se devuelve el stock y el cupón
+ *      que ya se habían movido (como son bases distintas, no basta con @Transactional).
+ *
+ * Cancelar un pedido hace lo contrario: devuelve el stock y el uso del cupón.
+ */
 package com.pedido.ms_pedido.service;
 
 import com.pedido.ms_pedido.model.DetallePedido;
@@ -63,6 +82,8 @@ public class PedidoService {
                 .build();
     }
 
+    // Estos "record" son la forma de las respuestas de los otros microservicios
+    // (solo con los datos que necesito, no todos).
     private record ProductoResponse(Long id, String nombre, Integer precio, Integer stock) {}
     private record DireccionResponse(
             Long id,
@@ -82,6 +103,7 @@ public class PedidoService {
             BigDecimal descuento
     ) {}
 
+    // Pregunta a ms_cupon si el código sirve y traduce sus errores a mensajes para React.
     private CuponResponse validarCupon(String codigo) {
         try {
             CuponResponse cupon = cuponClient.get()
@@ -113,10 +135,12 @@ public class PedidoService {
         }
     }
 
+    // Atajo para crear errores con código HTTP + mensaje.
     private ResponseStatusException error(HttpStatus estado, String mensaje) {
         return new ResponseStatusException(estado, mensaje);
     }
 
+    // consumir = true -> suma un uso; false -> lo devuelve.
     private CuponResponse moverUsoCupon(Long cuponId,
                                     String referenciaPedido,
                                     boolean consumir) {
@@ -154,6 +178,7 @@ public class PedidoService {
         }
     }
 
+    // Llama a ms_producto para descontar (comprar) o agregar (cancelar) stock.
     private void moverStock(Long productoId, Integer cantidad, boolean descontar) {
         String accion = descontar ? "descontar" : "agregar";
 
@@ -180,6 +205,7 @@ public class PedidoService {
         }
     }
 
+    // Pregunta a ms_usuario si el usuario existe.
     private void verificarUsuario(Long usuarioId) {
         try {
             usuarioClient.get()
@@ -201,6 +227,7 @@ public class PedidoService {
 
         }
 
+        // Pregunta a ms_direccion por la dirección y revisa que sea del mismo usuario.
         private DireccionResponse verificarDireccion(Long direccionId, Long usuarioId) {
         if (direccionId == null || direccionId <= 0) {
             throw error(HttpStatus.BAD_REQUEST, "Debe indicar un ID de dirección válido");
@@ -233,6 +260,7 @@ public class PedidoService {
         return direccion;
     }
 
+    // Pide a ms_producto el producto (nombre, precio y stock actual).
     private ProductoResponse obtenerProducto(Long productoId) {
         ProductoResponse producto;
 
@@ -261,6 +289,7 @@ public class PedidoService {
         return producto;
     }
 
+    // Si el mismo producto viene en 2 líneas, suma las cantidades (así se revisa bien el stock).
     private Map<Long, Integer> agruparCantidades(List<DetallePedido> detalles) {
         Map<Long, Integer> cantidades = new HashMap<>();
 
@@ -281,6 +310,7 @@ public class PedidoService {
         return cantidades;
     }
 
+    // "Deshacer": si algo falló, devuelve (o vuelve a descontar) el stock que ya se había movido.
     private void compensarStock(Map<Long, Integer> cantidades,
                                 List<Long> productos, boolean descontar) {
         boolean fallo = false;
@@ -302,15 +332,18 @@ public class PedidoService {
         }
     }
 
+    // Todos los pedidos (admin).
     public List<Pedido> listarPedidos() {
         return pedidoRepository.findAll();
     }
 
+    // Un pedido por id; si no existe, 404.
     public Pedido buscarPedido(Long id) {
         return pedidoRepository.findById(id)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Pedido no encontrado con ID: " + id));
     }
 
+    // Historial de compras de una persona.
     public List<Pedido> buscarPedidosPorUsuario(Long usuarioId) {
         return pedidoRepository.findByUsuarioId(usuarioId);
     }
@@ -319,11 +352,13 @@ public class PedidoService {
         return pedidoRepository.existsByDireccionId(direccionId);
     }
 
+    // Productos de un pedido.
     public List<DetallePedido> listarDetalles(Long pedidoId) {
         buscarPedido(pedidoId);
         return detallePedidoRepository.findByPedidoId(pedidoId);
     }
 
+    // Crear un pedido: ver los 5 pasos explicados arriba en el comentario del archivo.
     public Pedido crearPedido(Pedido pedido, List<DetallePedido> detalles) {
         if (pedido == null || pedido.getUsuarioId() == null || pedido.getUsuarioId() <= 0) {
             throw error(HttpStatus.BAD_REQUEST, "Debe indicar un usuario válido");
@@ -446,6 +481,8 @@ public class PedidoService {
         }
 
     @Transactional
+    // Cambiar el estado. Reglas: un CANCELADO ya no cambia, y no se puede cancelar
+    // algo ENVIADO o ENTREGADO. Si se cancela, se devuelven el stock y el cupón.
     public Pedido actualizarEstado(Long id, String estado) {
         List<String> estados = List.of(
                 "PENDIENTE", "CONFIRMADO", "EN_PREPARACION",
@@ -519,6 +556,7 @@ public class PedidoService {
     }
 
     @Transactional
+    // Borra un pedido, pero solo si antes fue cancelado.
     public void eliminarPedido(Long id) {
         Pedido pedido = buscarPedido(id);
 

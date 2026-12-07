@@ -1,8 +1,19 @@
+/*
+ * FiltrosColeccion.tsx — PANEL DE FILTROS DE LA COLECCIÓN
+ *
+ * Es la columna de la izquierda en /coleccion: categorías, disponibilidad
+ * (disponible / agotado) y rango de precios.
+ * Este componente NO filtra los productos: solo cambia el objeto "filtros"
+ * y se lo avisa a Coleccion con onCambiar(). Coleccion es la que filtra.
+ * Este patrón se llama "levantar el estado": el estado vive en el padre
+ * y el hijo solo lo modifica a través de funciones que recibe por props.
+ */
 import type { Disponibilidad, Filtros } from '../models/Filtros'
 import type { Categoria, Producto } from '../models/Producto'
 import { alternar } from '../utils/filtros'
 import { formatearPrecio } from '../utils/formato'
 
+// Categorías que aparecen como casillas (checkbox).
 const categorias: Categoria[] = [
   'Set Decoración',
   'Globos',
@@ -12,6 +23,8 @@ const categorias: Categoria[] = [
   'Accesorios',
 ]
 
+// Props que manda Coleccion: los productos (para contar), los filtros actuales,
+// el precio máximo y las funciones para avisar cambios.
 interface FiltrosColeccionProps {
   productos: Producto[]
   filtros: Filtros

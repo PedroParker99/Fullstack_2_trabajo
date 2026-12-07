@@ -1,3 +1,12 @@
+/*
+ * SeguridadConfig.java — LAS REGLAS DE SEGURIDAD DE ms_direccion
+ *
+ * Resumen:
+ *   - Listar TODAS las direcciones: solo ADMIN.
+ *   - El resto: cualquiera con token válido; pero en el controller se revisa con
+ *     Permisos que el cliente solo toque SUS direcciones.
+ * Sin token -> 401. Con token pero sin permiso -> 403.
+ */
 package com.direccion.ms_direccion.config;
 
 import com.direccion.ms_direccion.security.JwtFiltro;

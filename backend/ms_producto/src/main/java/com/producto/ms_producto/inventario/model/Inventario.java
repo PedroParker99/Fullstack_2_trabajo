@@ -1,3 +1,10 @@
+/*
+ * Inventario.java — LA TABLA "inventarios" (db_producto)
+ *
+ * Un registro por producto (productoId) con la cantidad disponible y el stock mínimo.
+ * Cuando la cantidad baja del stock mínimo, el producto aparece en "stock crítico"
+ * del dashboard del admin.
+ */
 package com.producto.ms_producto.inventario.model;
 
 import jakarta.persistence.*;

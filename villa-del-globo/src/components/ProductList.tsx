@@ -1,3 +1,10 @@
+/*
+ * ProductList.tsx — LISTA SIMPLE DE PRODUCTOS
+ *
+ * Recibe un título y una lista de productos y los dibuja en una grilla
+ * usando ProductCard para cada uno (con .map()).
+ * key={producto.id} le ayuda a React a saber qué tarjeta es cuál.
+ */
 import type { Producto } from '../models/Producto'
 import ProductCard from './ProductCard'
 

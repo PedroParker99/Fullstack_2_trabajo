@@ -1,3 +1,14 @@
+/*
+ * FormularioPedido.tsx — EL ADMIN INGRESA UN PEDIDO A MANO
+ *
+ * Pasos que sigue el admin en este formulario:
+ *   1. Elige el cliente -> se cargan sus direcciones desde ms_direccion.
+ *   2. Elige (o agrega) una dirección de entrega.
+ *   3. Agrega productos con su cantidad (se arma una lista de "líneas").
+ *   4. Opcional: aplica un cupón (reutiliza CampoCupon del checkout).
+ *   5. Marca si el cliente ya pagó y aprieta "Crear pedido".
+ * Al final llama a onGuardar() (de SeccionPedidos), que hace el POST a ms_pedido.
+ */
 import { useState } from 'react'
 import type { Cupon } from '../../models/Cupon'
 import type { Direccion } from '../../models/Direccion'
@@ -15,6 +26,7 @@ import CampoCupon from '../checkout/CampoCupon'
 import FormularioDireccion from '../perfil/FormularioDireccion'
 
 // Lo que el Formulario le entrega a SeccionPedidos para crear el pedido
+// Este "contrato" dice qué datos le entrega el formulario a SeccionPedidos.
 export interface DatosPedidoManual {
   usuarioId: number
   direccionId: number
@@ -30,6 +42,7 @@ interface FormularioPedidoProps {
   onGuardar: (datos: DatosPedidoManual) => void
 }
 
+// Una línea = un producto elegido + la cantidad.
 interface Linea {
   productoId: number
   cantidad: number
@@ -110,10 +123,12 @@ function FormularioPedido({ clientes, productos, guardando, onGuardar }: Formula
     setCantidad(1)
   }
 
+  // Saca un producto de la lista (filter deja todos menos ese).
   const quitarLinea = (productoId: number) => {
     setLineas((actuales) => actuales.filter((l) => l.productoId !== productoId))
   }
 
+  // Se ejecuta con el botón final: revisa que esté todo y arma los datos del pedido.
   const crear = () => {
     if (clienteId === null) return setError('Elige un cliente.')
     if (direccionId === null) return setError('El pedido necesita una dirección de entrega.')

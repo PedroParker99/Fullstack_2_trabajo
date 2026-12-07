@@ -16,6 +16,7 @@ import {
   actualizarProductoApi,
   crearInventario,
   crearProductoApi,
+  eliminarProductoApi,
   obtenerInventarios,
   obtenerProductosBackend,
 } from '../../services/productoApiService'
@@ -25,18 +26,15 @@ import FormularioProducto from './FormularioProducto'
 import { obtenerMensajeError } from '../../utils/errores'
 import { formatearPrecio } from '../../utils/formato'
 
-// Lista de categorías para el filtro y para el formulario de edición.
 const categorias = [
   'Set Decoración',
   'Globos',
   'Manteles',
   'Vasos y Vajilla',
   'Piñatas',
-  'Accesorios'
+  'Accesorios',
 ]
 
-// Copia temporal de los datos mientras el admin edita una fila.
-// Si cancela, se descarta y el producto queda como estaba.
 interface Edicion {
   nombre: string
   precio: number
@@ -44,9 +42,11 @@ interface Edicion {
   stock: number
 }
 
-// Datos de ms_producto: productos (nombre, precio...) e inventarios (stock).
-function SeccionProductos() {
-
+function SeccionProductos({
+  soloLectura = false,
+}: {
+  soloLectura?: boolean
+}) {
   const productos = useDatosApi(obtenerProductosBackend, [])
   const inventarios = useDatosApi(obtenerInventarios, [])
 
@@ -61,28 +61,27 @@ function SeccionProductos() {
 
   const [formularioAbierto, setFormularioAbierto] = useState(false)
 
-  // Búsqueda, filtros y paginación
   const [busqueda, setBusqueda] = useState('')
   const [categoriaFiltro, setCategoriaFiltro] = useState('')
   const [pagina, setPagina] = useState(1)
   const [porPagina, setPorPagina] = useState(10)
 
-  // Temáticas para el selector del formulario.
+  // Temáticas disponibles.
   const tematicas = [
     ...new Set(
       productos.datos
         .map((p) => p.tematica)
         .filter((t): t is string => !!t)
-    )
+    ),
   ]
 
-  // Stock por producto
+  // Stock de cada producto.
   const stockDe = (productoId: number) =>
     inventarios.datos.find(
       (i) => i.productoId === productoId
     )?.cantidadDisponible ?? 0
 
-  // Normalizar texto para las búsquedas
+  // Normalizar texto para las búsquedas.
   const normalizar = (texto: string) =>
     texto
       .normalize('NFD')
@@ -90,9 +89,8 @@ function SeccionProductos() {
       .toLowerCase()
       .trim()
 
-  // Filtrar productos
+  // Filtrar productos.
   const productosFiltrados = productos.datos.filter((p) => {
-
     const texto = normalizar(
       `${p.id} ${p.nombre} ${p.categoria ?? ''} ${p.tematica ?? ''}`
     )
@@ -106,7 +104,7 @@ function SeccionProductos() {
     return coincideBusqueda && coincideCategoria
   })
 
-  // Calcular páginas
+  // Paginación.
   const cantidad = productosFiltrados.length
 
   const totalPaginas = Math.max(
@@ -115,14 +113,12 @@ function SeccionProductos() {
   )
 
   const paginaActual = Math.min(pagina, totalPaginas)
-
   const inicio = (paginaActual - 1) * porPagina
-
   const fin = Math.min(inicio + porPagina, cantidad)
 
-  const productosPagina = productosFiltrados.slice(inicio, fin)
+  const productosPagina =
+    productosFiltrados.slice(inicio, fin)
 
-  // Números de página que se muestran (no todos, solo los cercanos a la actual).
   const paginasVisibles = [
     ...new Set([
       1,
@@ -131,13 +127,13 @@ function SeccionProductos() {
       paginaActual,
       paginaActual + 1,
       paginaActual + 2,
-      totalPaginas
-    ])
+      totalPaginas,
+    ]),
   ]
     .filter((n) => n >= 1 && n <= totalPaginas)
     .sort((a, b) => a - b)
 
-  // Indicadores de inventario
+  // Indicadores de inventario.
   const disponibles = productos.datos.filter(
     (p) => stockDe(p.id) > 0
   ).length
@@ -151,21 +147,21 @@ function SeccionProductos() {
     return stock > 0 && stock <= 3
   }).length
 
-  // Crear producto e inventario
+  // CREAR PRODUCTO — SOLO ADMIN.
   const crear = async (datos: NuevoProducto) => {
+    if (soloLectura || guardando) return
 
     setGuardando(true)
     setMensaje(null)
 
     try {
-
       const nuevo = await crearProductoApi(datos)
 
       await crearInventario(nuevo.id, datos.stock, 3)
 
       setMensaje({
         tipo: 'success',
-        texto: `"${nuevo.nombre}" se agregó al catálogo.`
+        texto: `"${nuevo.nombre}" se agregó al catálogo.`,
       })
 
       setFormularioAbierto(false)
@@ -177,21 +173,18 @@ function SeccionProductos() {
       inventarios.recargar()
 
     } catch (e) {
-
       setMensaje({
         tipo: 'danger',
-        texto: obtenerMensajeError(e)
+        texto: obtenerMensajeError(e),
       })
-
     } finally {
-
       setGuardando(false)
-
     }
   }
 
-  // Iniciar edición
+  // INICIAR EDICIÓN — SOLO ADMIN.
   const empezarEdicion = (p: ProductoApi) => {
+    if (soloLectura || guardando) return
 
     setEditandoId(p.id)
 
@@ -199,7 +192,7 @@ function SeccionProductos() {
       nombre: p.nombre,
       precio: p.precio,
       categoria: p.categoria ?? '',
-      stock: stockDe(p.id)
+      stock: stockDe(p.id),
     })
 
     setMensaje(null)
@@ -210,10 +203,9 @@ function SeccionProductos() {
     setEdicion(null)
   }
 
-  // Guardar cambios
+  // GUARDAR CAMBIOS — SOLO ADMIN.
   const guardar = async (p: ProductoApi) => {
-
-    if (!edicion || guardando) return
+    if (soloLectura || !edicion || guardando) return
 
     if (
       !edicion.nombre.trim() ||
@@ -225,7 +217,7 @@ function SeccionProductos() {
     ) {
       setMensaje({
         tipo: 'danger',
-        texto: 'Revisa el nombre, categoría, precio y stock.'
+        texto: 'Revisa el nombre, categoría, precio y stock.',
       })
       return
     }
@@ -234,38 +226,31 @@ function SeccionProductos() {
     setMensaje(null)
 
     try {
-
-      // Actualizar datos del producto
       await actualizarProductoApi({
         ...p,
         nombre: edicion.nombre.trim(),
         precio: edicion.precio,
-        categoria: edicion.categoria
+        categoria: edicion.categoria,
       })
 
-      // Actualizar inventario
       const inventario = inventarios.datos.find(
         (i) => i.productoId === p.id
       )
 
       if (inventario) {
-
         if (inventario.cantidadDisponible !== edicion.stock) {
           await actualizarInventario({
             ...inventario,
-            cantidadDisponible: edicion.stock
+            cantidadDisponible: edicion.stock,
           })
         }
-
       } else {
-
         await crearInventario(p.id, edicion.stock, 3)
-
       }
 
       setMensaje({
         tipo: 'success',
-        texto: `"${edicion.nombre}" se actualizó correctamente.`
+        texto: `"${edicion.nombre}" se actualizó correctamente.`,
       })
 
       cancelarEdicion()
@@ -274,47 +259,110 @@ function SeccionProductos() {
       inventarios.recargar()
 
     } catch (e) {
-
       setMensaje({
         tipo: 'danger',
-        texto: obtenerMensajeError(e)
+        texto: obtenerMensajeError(e),
       })
-
     } finally {
-
       setGuardando(false)
-
     }
   }
 
-  // Deja la búsqueda y el filtro como al principio y vuelve a la página 1.
+  // ELIMINAR PRODUCTO — SOLO ADMIN.
+  const eliminar = async (p: ProductoApi) => {
+    if (
+      soloLectura ||
+      guardando ||
+      editandoId !== null ||
+      formularioAbierto
+    ) return
+
+    const confirmado = window.confirm(
+      `¿Estás seguro de que deseas eliminar "${p.nombre}"?\n\n` +
+      'Esta acción no se puede deshacer.'
+    )
+
+    if (!confirmado) return
+
+    setGuardando(true)
+    setMensaje(null)
+
+    try {
+      await eliminarProductoApi(p.id)
+
+      setMensaje({
+        tipo: 'success',
+        texto: `"${p.nombre}" se eliminó correctamente.`,
+      })
+
+      setPagina(
+        Math.min(
+          paginaActual,
+          Math.max(1, Math.ceil((cantidad - 1) / porPagina))
+        )
+      )
+
+      productos.recargar()
+      inventarios.recargar()
+
+    } catch (e) {
+      setMensaje({
+        tipo: 'danger',
+        texto: obtenerMensajeError(e),
+      })
+    } finally {
+      setGuardando(false)
+    }
+  }
+
   const limpiarFiltros = () => {
     setBusqueda('')
     setCategoriaFiltro('')
     setPagina(1)
   }
 
-  const cargando = productos.cargando || inventarios.cargando
-  const error = productos.error ?? inventarios.error
-  // Mientras se guarda o se edita una fila, bloqueo los otros botones para evitar errores.
-  const bloqueado = guardando || editandoId !== null
+  const cargando =
+    productos.cargando || inventarios.cargando
+
+  const error =
+    productos.error ?? inventarios.error
+
+  const bloqueado =
+    guardando || (!soloLectura && editandoId !== null)
 
   return (
     <>
+      {/* ENCABEZADO SEGÚN EL ROL */}
 
-      <EncabezadoSeccion
-        titulo="Productos"
-        descripcion="Administra el catálogo, precios y existencias de la tienda."
-        textoBoton="Nuevo producto"
-        formularioAbierto={formularioAbierto}
-        onAlternar={() => {
-          if (!bloqueado) {
-            setFormularioAbierto((abierto) => !abierto)
-          }
-        }}
-      />
+      {soloLectura ? (
+        <div className="mb-4">
+          <h3 className="fw-bold">Productos</h3>
 
-      {formularioAbierto && (
+          <p className="text-muted">
+            Consulta el catálogo, precios y existencias.
+          </p>
+
+          <span className="badge bg-secondary">
+            Solo lectura
+          </span>
+        </div>
+      ) : (
+        <EncabezadoSeccion
+          titulo="Productos"
+          descripcion="Administra el catálogo, precios y existencias de la tienda."
+          textoBoton="Nuevo producto"
+          formularioAbierto={formularioAbierto}
+          onAlternar={() => {
+            if (!bloqueado) {
+              setFormularioAbierto((abierto) => !abierto)
+            }
+          }}
+        />
+      )}
+
+      {/* FORMULARIO EXCLUSIVO DEL ADMIN */}
+
+      {!soloLectura && formularioAbierto && (
         <FormularioProducto
           tematicas={tematicas}
           guardando={guardando}
@@ -322,9 +370,13 @@ function SeccionProductos() {
         />
       )}
 
-      {/* Mensajes */}
+      {/* MENSAJES */}
+
       {mensaje && (
-        <div className={`alert alert-${mensaje.tipo}`} role="alert">
+        <div
+          className={`alert alert-${mensaje.tipo}`}
+          role="alert"
+        >
           {mensaje.texto}
         </div>
       )}
@@ -337,7 +389,11 @@ function SeccionProductos() {
 
       {cargando && (
         <div className="text-center py-5">
-          <div className="spinner-border text-rosa" role="status" />
+          <div
+            className="spinner-border text-rosa"
+            role="status"
+          />
+
           <p className="text-muted mt-3">
             Cargando productos...
           </p>
@@ -346,17 +402,18 @@ function SeccionProductos() {
 
       {!cargando && !error && (
         <>
+          {/* INDICADORES */}
 
-          {/* Indicadores */}
           <div className="row g-3 mb-4">
-
             <div className="col-6 col-xl-3">
               <div className="card border shadow-sm rounded-4 h-100">
                 <div className="card-body">
                   <i className="bi bi-box-seam fs-3 text-primary"></i>
+
                   <p className="text-muted small mt-2 mb-1">
                     Total productos
                   </p>
+
                   <h3 className="fw-bold mb-0">
                     {productos.datos.length}
                   </h3>
@@ -368,9 +425,11 @@ function SeccionProductos() {
               <div className="card border shadow-sm rounded-4 h-100">
                 <div className="card-body">
                   <i className="bi bi-check-circle fs-3 text-success"></i>
+
                   <p className="text-muted small mt-2 mb-1">
                     Disponibles
                   </p>
+
                   <h3 className="fw-bold text-success mb-0">
                     {disponibles}
                   </h3>
@@ -382,9 +441,11 @@ function SeccionProductos() {
               <div className="card border shadow-sm rounded-4 h-100">
                 <div className="card-body">
                   <i className="bi bi-exclamation-triangle fs-3 text-warning"></i>
+
                   <p className="text-muted small mt-2 mb-1">
                     Stock bajo
                   </p>
+
                   <h3 className="fw-bold text-warning mb-0">
                     {stockBajo}
                   </h3>
@@ -396,32 +457,31 @@ function SeccionProductos() {
               <div className="card border shadow-sm rounded-4 h-100">
                 <div className="card-body">
                   <i className="bi bi-x-circle fs-3 text-danger"></i>
+
                   <p className="text-muted small mt-2 mb-1">
                     Agotados
                   </p>
+
                   <h3 className="fw-bold text-danger mb-0">
                     {agotados}
                   </h3>
                 </div>
               </div>
             </div>
-
           </div>
 
-          {/* Buscador y filtros */}
+          {/* BUSCADOR Y FILTROS */}
+
           <div className="card border rounded-4 shadow-sm mb-4">
             <div className="card-body p-3 p-lg-4">
-
               <div className="row g-3 align-items-end">
 
                 <div className="col-12 col-lg-5">
-
                   <label className="form-label fw-semibold small">
                     Buscar producto
                   </label>
 
                   <div className="input-group">
-
                     <span className="input-group-text bg-white">
                       <i className="bi bi-search"></i>
                     </span>
@@ -438,12 +498,10 @@ function SeccionProductos() {
                         setPagina(1)
                       }}
                     />
-
                   </div>
                 </div>
 
                 <div className="col-6 col-lg-3">
-
                   <label className="form-label fw-semibold small">
                     Categoría
                   </label>
@@ -465,13 +523,10 @@ function SeccionProductos() {
                         {c}
                       </option>
                     ))}
-
                   </select>
-
                 </div>
 
                 <div className="col-6 col-lg-2">
-
                   <label className="form-label fw-semibold small">
                     Mostrar
                   </label>
@@ -490,11 +545,9 @@ function SeccionProductos() {
                     <option value={20}>20</option>
                     <option value={50}>50</option>
                   </select>
-
                 </div>
 
                 <div className="col-12 col-lg-2">
-
                   <button
                     type="button"
                     className="btn btn-outline-secondary w-100"
@@ -504,19 +557,17 @@ function SeccionProductos() {
                     <i className="bi bi-arrow-counterclockwise me-1"></i>
                     Limpiar
                   </button>
-
                 </div>
 
               </div>
-
             </div>
           </div>
 
-          {/* Tabla de productos */}
+          {/* TABLA DE PRODUCTOS */}
+
           <div className="card border rounded-4 shadow-sm overflow-hidden">
 
             <div className="card-header bg-white p-3">
-
               <div className="d-flex justify-content-between align-items-center">
 
                 <h6 className="fw-bold mb-0">
@@ -528,7 +579,6 @@ function SeccionProductos() {
                 </span>
 
               </div>
-
             </div>
 
             <div className="table-responsive">
@@ -536,7 +586,6 @@ function SeccionProductos() {
               <table className="table table-hover align-middle mb-0">
 
                 <thead className="table-light">
-
                   <tr>
                     <th className="ps-3">Imagen</th>
                     <th>Nombre</th>
@@ -544,25 +593,29 @@ function SeccionProductos() {
                     <th>Precio</th>
                     <th>Stock</th>
                     <th>Estado</th>
-                    <th className="text-end pe-3">Acciones</th>
-                  </tr>
 
+                    {!soloLectura && (
+                      <th className="text-end pe-3">
+                        Acciones
+                      </th>
+                    )}
+                  </tr>
                 </thead>
 
                 <tbody>
 
                   {productosPagina.map((p) => {
-
                     const stock = stockDe(p.id)
-                    const enEdicion = editandoId === p.id && edicion
+
+                    const enEdicion =
+                      !soloLectura &&
+                      editandoId === p.id &&
+                      edicion
 
                     return (
-
                       <tr key={p.id}>
 
-                        {/* Imagen */}
                         <td className="ps-3">
-
                           <img
                             src={p.imagenUrl || '/img/Villa_del_Globo_Mark.avif'}
                             alt={p.nombre}
@@ -571,51 +624,45 @@ function SeccionProductos() {
                             loading="lazy"
                             className="rounded-3 object-fit-cover border"
                           />
-
                         </td>
 
                         {enEdicion ? (
                           <>
-
                             <td>
-
                               <input
                                 className="form-control form-control-sm"
                                 aria-label="Nombre del producto"
                                 disabled={guardando}
-                                value={edicion.nombre}
+                                value={enEdicion.nombre}
                                 onChange={(e) =>
                                   setEdicion({
-                                    ...edicion,
-                                    nombre: e.target.value
+                                    ...enEdicion,
+                                    nombre: e.target.value,
                                   })
                                 }
                               />
-
                             </td>
 
                             <td>
-
                               <select
                                 className="form-select form-select-sm"
                                 aria-label="Categoría del producto"
                                 disabled={guardando}
-                                value={edicion.categoria}
+                                value={enEdicion.categoria}
                                 onChange={(e) =>
                                   setEdicion({
-                                    ...edicion,
-                                    categoria: e.target.value
+                                    ...enEdicion,
+                                    categoria: e.target.value,
                                   })
                                 }
                               >
-
                                 <option value="" disabled>
                                   Seleccionar
                                 </option>
 
                                 {[...new Set([
                                   ...categorias,
-                                  edicion.categoria
+                                  enEdicion.categoria,
                                 ])]
                                   .filter(Boolean)
                                   .map((c) => (
@@ -623,13 +670,10 @@ function SeccionProductos() {
                                       {c}
                                     </option>
                                   ))}
-
                               </select>
-
                             </td>
 
                             <td>
-
                               <input
                                 type="number"
                                 min={1}
@@ -637,19 +681,17 @@ function SeccionProductos() {
                                 aria-label="Precio del producto"
                                 style={{ width: '110px' }}
                                 disabled={guardando}
-                                value={edicion.precio}
+                                value={enEdicion.precio}
                                 onChange={(e) =>
                                   setEdicion({
-                                    ...edicion,
-                                    precio: Number(e.target.value)
+                                    ...enEdicion,
+                                    precio: Number(e.target.value),
                                   })
                                 }
                               />
-
                             </td>
 
                             <td>
-
                               <input
                                 type="number"
                                 min={0}
@@ -658,15 +700,14 @@ function SeccionProductos() {
                                 aria-label="Stock del producto"
                                 style={{ width: '80px' }}
                                 disabled={guardando}
-                                value={edicion.stock}
+                                value={enEdicion.stock}
                                 onChange={(e) =>
                                   setEdicion({
-                                    ...edicion,
-                                    stock: Number(e.target.value)
+                                    ...enEdicion,
+                                    stock: Number(e.target.value),
                                   })
                                 }
                               />
-
                             </td>
 
                             <td>
@@ -700,13 +741,9 @@ function SeccionProductos() {
                               </button>
 
                             </td>
-
                           </>
-
                         ) : (
-
                           <>
-
                             <td>
                               <span className="fw-semibold">
                                 {p.nombre}
@@ -732,7 +769,6 @@ function SeccionProductos() {
                             </td>
 
                             <td>
-
                               <span
                                 className={`badge rounded-pill ${
                                   stock === 0
@@ -742,44 +778,56 @@ function SeccionProductos() {
                                       : 'bg-success'
                                 }`}
                               >
-
                                 {stock === 0
                                   ? 'Agotado'
                                   : stock <= 3
                                     ? 'Stock bajo'
                                     : 'Disponible'}
-
                               </span>
-
                             </td>
 
-                            <td className="text-end pe-3">
+                            {/* ACCIONES EXCLUSIVAS DEL ADMIN */}
 
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-primary"
-                                disabled={bloqueado || formularioAbierto}
-                                onClick={() => empezarEdicion(p)}
-                              >
-                                <i className="bi bi-pencil me-1"></i>
-                                Editar
-                              </button>
+                            {!soloLectura && (
+                              <td className="text-end text-nowrap pe-3">
 
-                            </td>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-primary me-2"
+                                  disabled={bloqueado || formularioAbierto}
+                                  onClick={() => empezarEdicion(p)}
+                                >
+                                  <i className="bi bi-pencil me-1"></i>
+                                  Editar
+                                </button>
 
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-danger"
+                                  title={`Eliminar ${p.nombre}`}
+                                  aria-label={`Eliminar ${p.nombre}`}
+                                  disabled={bloqueado || formularioAbierto}
+                                  onClick={() => eliminar(p)}
+                                >
+                                  <i className="bi bi-trash me-1"></i>
+                                  Eliminar
+                                </button>
+
+                              </td>
+                            )}
                           </>
-
                         )}
 
                       </tr>
-
                     )
                   })}
 
                   {cantidad === 0 && (
                     <tr>
-                      <td colSpan={7} className="text-center py-5">
-
+                      <td
+                        colSpan={soloLectura ? 6 : 7}
+                        className="text-center py-5"
+                      >
                         <i className="bi bi-search fs-2 text-muted"></i>
 
                         <h6 className="fw-bold mt-3">
@@ -797,31 +845,26 @@ function SeccionProductos() {
                         >
                           Limpiar filtros
                         </button>
-
                       </td>
                     </tr>
                   )}
 
                 </tbody>
-
               </table>
-
             </div>
 
-            {/* Paginación */}
+            {/* PAGINACIÓN */}
+
             <div className="card-footer bg-white p-3">
 
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
 
                 <small className="text-muted">
-
                   Mostrando {cantidad === 0 ? 0 : inicio + 1}
                   {'–'}{fin} de {cantidad} productos
-
                 </small>
 
                 {totalPaginas > 1 && (
-
                   <nav aria-label="Paginación de productos">
 
                     <div className="d-flex flex-wrap align-items-center gap-1">
@@ -837,7 +880,6 @@ function SeccionProductos() {
                       </button>
 
                       {paginasVisibles.map((numero, indice) => (
-
                         <div
                           key={numero}
                           className="d-flex align-items-center gap-1"
@@ -870,7 +912,6 @@ function SeccionProductos() {
                           </button>
 
                         </div>
-
                       ))}
 
                       <button
@@ -886,26 +927,21 @@ function SeccionProductos() {
                       </button>
 
                     </div>
-
                   </nav>
-
                 )}
 
               </div>
 
-              {editandoId !== null && (
+              {!soloLectura && editandoId !== null && (
                 <small className="text-muted d-block mt-2">
                   Guarda o cancela la edición para cambiar de página.
                 </small>
               )}
 
             </div>
-
           </div>
-
         </>
       )}
-
     </>
   )
 }

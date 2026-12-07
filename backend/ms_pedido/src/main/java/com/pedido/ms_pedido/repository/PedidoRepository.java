@@ -17,12 +17,20 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
-public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+public interface PedidoRepository
+        extends JpaRepository<Pedido, Long> {
 
     List<Pedido> findByUsuarioId(Long usuarioId);
 
     boolean existsByDireccionId(Long direccionId);
 
-    @Query(value = "SELECT * FROM pedidos WHERE id = :id FOR UPDATE", nativeQuery = true)
-    Optional<Pedido> buscarParaActualizar(@Param("id") Long id);
+    boolean existsByUsuarioId(Long usuarioId);
+
+    @Query(
+        value = "SELECT * FROM pedidos WHERE id = :id FOR UPDATE",
+        nativeQuery = true
+    )
+    Optional<Pedido> buscarParaActualizar(
+            @Param("id") Long id
+    );
 }

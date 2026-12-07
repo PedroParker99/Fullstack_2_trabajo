@@ -9,34 +9,48 @@ package com.producto.ms_producto.service;
 import com.producto.ms_producto.model.Producto;
 import com.producto.ms_producto.repository.ProductoRepository;
 import com.producto.ms_producto.inventario.repository.InventarioRepository;
+import com.producto.ms_producto.inventario.model.Inventario;
+import com.producto.ms_producto.security.TokenServicioInterceptor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ProductoService {
 
     private final ProductoRepository productoRepository;
     private final InventarioRepository inventarioRepository;
+    private final RestClient pedidoClient;
 
     public ProductoService(
             ProductoRepository productoRepository,
-            InventarioRepository inventarioRepository) {
+            InventarioRepository inventarioRepository,
+            TokenServicioInterceptor tokenServicio) {
 
         this.productoRepository = productoRepository;
         this.inventarioRepository = inventarioRepository;
+
+        this.pedidoClient = RestClient.builder()
+                .baseUrl("http://localhost:8083")
+                .requestInterceptor(tokenServicio)
+                .build();
     }
 
-    // Todos los productos (findAll del repository).
+    // Listar todos los productos.
     public List<Producto> listarProductos() {
         return productoRepository.findAll();
     }
 
-    // Un producto por id; si no está, 404.
+    // Buscar producto por ID.
     public Producto buscarProducto(Long id) {
+
         return productoRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -44,21 +58,17 @@ public class ProductoService {
                 ));
     }
 
-    // Crea un producto nuevo.
+    // Crear producto con ID automático.
     public Producto guardarProducto(Producto producto) {
 
-        // Antes había que mandar el ID a mano. Ahora lo pone el servidor
-        // (el más alto que existe + 1), igual que en usuarios y direcciones.
-        Long siguienteId = productoRepository.findTopByOrderByIdDesc()
-                .map(ultimo -> ultimo.getId() + 1)
-                .orElse(1L);
-        producto.setId(siguienteId);
+        producto.setId(null);
 
         return productoRepository.save(producto);
     }
 
-    // Busca el producto y le copia los datos nuevos (el id no cambia).
-    public Producto actualizarProducto(Long id, Producto datosProducto) {
+    // Actualizar un producto existente.
+    public Producto actualizarProducto(
+            Long id, Producto datosProducto) {
 
         Producto producto = buscarProducto(id);
 
@@ -71,18 +81,66 @@ public class ProductoService {
         return productoRepository.save(producto);
     }
 
-    // Borra un producto (primero revisa que exista).
+    // Consultar si el producto aparece en algún pedido.
+    private boolean productoTienePedidos(Long productoId) {
+
+        Boolean existe;
+
+        try {
+
+            existe = pedidoClient.get()
+                    .uri(
+                        "/api/v1/pedidos/producto/{id}/existe",
+                        productoId
+                    )
+                    .retrieve()
+                    .body(Boolean.class);
+
+        } catch (RestClientException e) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo verificar el historial de pedidos",
+                    e
+            );
+        }
+
+        if (existe == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se recibió una respuesta válida de pedidos"
+            );
+        }
+
+        return existe;
+    }
+
+    // Eliminar producto e inventario.
+    @Transactional
     public void eliminarProducto(Long id) {
 
         Producto producto = buscarProducto(id);
 
-        if (inventarioRepository.existsByProductoId(id)) {
+        Optional<Inventario> inventario =
+                inventarioRepository
+                        .findByProductoIdParaActualizar(id);
+
+        if (productoTienePedidos(id)) {
+
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "No se puede eliminar el producto porque tiene un inventario asociado"
+                    "No se puede eliminar el producto porque tiene pedidos asociados"
             );
         }
 
+        if (inventario.isPresent()) {
+
+            inventarioRepository.delete(inventario.get());
+            inventarioRepository.flush();
+        }
+
         productoRepository.delete(producto);
+        productoRepository.flush();
     }
 }

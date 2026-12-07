@@ -14,9 +14,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface DetallePedidoRepository extends JpaRepository<DetallePedido, Long> {
+public interface DetallePedidoRepository
+        extends JpaRepository<DetallePedido, Long> {
 
     List<DetallePedido> findByPedidoId(Long pedidoId);
 
     void deleteByPedidoId(Long pedidoId);
+
+    // Comprueba si un producto está asociado a algún pedido.
+    boolean existsByProductoId(Long productoId);
 }

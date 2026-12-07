@@ -23,6 +23,8 @@ import {
   actualizarDireccion,
   crearDireccion,
   direccionVacia,
+  eliminarDireccion,
+  establecerPredeterminada,
   obtenerDireccionesUsuario,
 } from '../services/direccionService'
 import type { DatosDireccion } from '../services/direccionService'
@@ -47,6 +49,7 @@ function Perfil() {
 
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [mensaje, setMensaje] = useState<string | null>(null)
 
   const usuarioId = usuario?.id ?? null
 
@@ -132,14 +135,74 @@ function Perfil() {
     }
   }
 
+  // Eliminar una dirección del usuario.
+  const eliminar = async (direccion: Direccion) => {
+    if (!usuarioId || guardando || direccionEditando !== null) return
+
+    if (direccion.usuarioId !== usuarioId) return
+
+    const confirmado = window.confirm(
+      `¿Deseas eliminar la dirección ${direccion.calle} ${direccion.numero}?\n\n` +
+      'Esta acción no se puede deshacer.'
+    )
+
+    if (!confirmado) return
+
+    setGuardando(true)
+    setError(null)
+    setMensaje(null)
+
+    try {
+      await eliminarDireccion(direccion.id)
+
+      setMensaje('Dirección eliminada correctamente.')
+      direcciones.recargar()
+
+    } catch (e) {
+      setError(obtenerMensajeError(e))
+
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  // Cambiar dirección predeterminada.
+  const cambiarPredeterminada = async (direccion: Direccion) => {
+    if (
+      !usuarioId ||
+      guardando ||
+      direccionEditando !== null ||
+      direccion.predeterminada ||
+      direccion.usuarioId !== usuarioId
+    ) return
+
+    setGuardando(true)
+    setError(null)
+    setMensaje(null)
+
+    try {
+      await establecerPredeterminada(direccion.id)
+
+      setMensaje('Dirección predeterminada actualizada correctamente.')
+      direcciones.recargar()
+
+    } catch (e) {
+      setError(obtenerMensajeError(e))
+
+    } finally {
+      setGuardando(false)
+    }
+  }
+
   // Navegación entre secciones
   const cambiarSeccion = (id: Seccion) => {
+    if (guardando) return
 
     setSeccion(id)
     setEditandoDatos(false)
     setDireccionEditando(null)
     setError(null)
-
+    setMensaje(null)
   }
 
   // Validar sesión
@@ -244,6 +307,12 @@ function Perfil() {
           <section className="col-lg-9">
 
             <div className="p-4 p-lg-5">
+              {mensaje && (
+                <div className="alert alert-success" role="alert">
+                  <i className="bi bi-check-circle me-2"></i>
+                  {mensaje}
+                </div>
+              )}
 
               {error && (
                 <div className="alert alert-danger" role="alert">
@@ -507,16 +576,45 @@ function Perfil() {
 
                         </div>
 
-                        <button
-                          type="button"
-                          className="btn btn-outline-dark btn-sm align-self-start"
-                          onClick={() =>
-                            setDireccionEditando(d.id)
-                          }
-                        >
-                          <i className="bi bi-pencil me-1"></i>
-                          Editar
-                        </button>
+                        <div className="d-flex flex-wrap gap-2 align-self-start">
+
+                          {!d.predeterminada && (
+                            <button
+                              type="button"
+                              className="btn btn-outline-success btn-sm"
+                              disabled={guardando || direccionEditando !== null}
+                              onClick={() => cambiarPredeterminada(d)}
+                            >
+                              <i className="bi bi-star me-1"></i>
+                              Establecer como predeterminada
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            className="btn btn-outline-dark btn-sm"
+                            disabled={guardando || direccionEditando !== null}
+                            onClick={() => {
+                              setMensaje(null)
+                              setError(null)
+                              setDireccionEditando(d.id)
+                            }}
+                          >
+                            <i className="bi bi-pencil me-1"></i>
+                            Editar
+                          </button>
+
+                          <button
+                            type="button"
+                            className="btn btn-outline-danger btn-sm"
+                            disabled={guardando || direccionEditando !== null}
+                            onClick={() => eliminar(d)}
+                          >
+                            <i className="bi bi-trash me-1"></i>
+                            Eliminar
+                          </button>
+
+                        </div>
 
                       </div>
 

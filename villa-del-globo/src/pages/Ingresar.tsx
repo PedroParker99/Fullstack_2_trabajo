@@ -37,10 +37,10 @@ function Ingresar() {
     try {
       // ms_usuario compara la contraseña con el hash BCrypt guardado.
       // Si no coincide responde 401 y caemos en el catch.
-      const { token, usuario } = await ingresar(correo, contrasena)
+      const { token, usuario, refreshToken } = await ingresar(correo, contrasena)
 
       // Guarda el token y el usuario: desde aquí Axios envía el token en cada petición.
-      iniciarSesion(token, usuario)
+      iniciarSesion(token, usuario, refreshToken)
       navigate(desde ?? (usuario.rol === 'ADMIN' ? '/admin' : '/coleccion'), { replace: true })
     } catch (e) {
       setError(obtenerMensajeError(e))

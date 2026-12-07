@@ -24,6 +24,7 @@ public class Producto {
     // El ID lo pone el servidor al crear el producto (el admin no lo escribe).
     // Por eso ya no es obligatorio en el JSON; @Positive solo revisa si viene uno.
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Positive(message = "El ID debe ser mayor que cero")
     private Long id;
 

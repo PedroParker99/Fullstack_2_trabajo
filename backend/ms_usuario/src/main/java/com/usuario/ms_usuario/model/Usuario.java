@@ -29,6 +29,7 @@ public class Usuario {
     // El ID ahora lo pone el servidor al registrar (antes lo mandaba React).
     // Por eso ya no es obligatorio en el JSON; @Positive solo revisa si viene uno.
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Positive(message = "El ID debe ser mayor que cero")
     private Long id;
 

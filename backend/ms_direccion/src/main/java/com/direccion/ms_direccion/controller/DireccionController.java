@@ -1,5 +1,5 @@
 /*
- * DireccionController.java — LAS RUTAS DE ms_direccion (/api/direcciones)
+ * DireccionController.java — LAS RUTAS DE ms_direccion (/api/v1/direcciones)
  *
  * Antes de cada operación se revisa con Permisos.verificarDueno(...) que la
  * dirección sea del usuario del token (un cliente no puede tocar direcciones ajenas).
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/direcciones")
+@RequestMapping("/api/v1/direcciones")
 public class DireccionController {
 
     private final DireccionService direccionService;
@@ -32,14 +32,14 @@ public class DireccionController {
     }
 
     @Operation(summary = "Listar todas las direcciones")
-    // GET /api/direcciones -> todas (solo ADMIN, ver SeguridadConfig).
+    // GET /api/v1/direcciones -> todas (solo ADMIN, ver SeguridadConfig).
     @GetMapping
     public List<Direccion> listarDirecciones() {
         return direccionService.listarDirecciones();
     }
 
     @Operation(summary = "Listar direcciones de un usuario")
-    // GET /api/direcciones/usuario/2 -> las direcciones del usuario 2.
+    // GET /api/v1/direcciones/usuario/2 -> las direcciones del usuario 2.
     @GetMapping("/usuario/{usuarioId}")
     public List<Direccion> listarPorUsuario(@PathVariable Long usuarioId) {
         Permisos.verificarDueno(usuarioId); // solo tus propias direcciones
@@ -49,7 +49,7 @@ public class DireccionController {
     @Operation(summary = "Buscar dirección por ID")
     @ApiResponse(responseCode = "200", description = "Dirección encontrada")
     @ApiResponse(responseCode = "404", description = "Dirección no encontrada")
-    // GET /api/direcciones/5 -> una dirección (si es tuya).
+    // GET /api/v1/direcciones/5 -> una dirección (si es tuya).
     @GetMapping("/{id}")
     public Direccion buscarDireccion(@PathVariable Long id) {
         Direccion direccion = direccionService.buscarDireccion(id);
@@ -68,7 +68,7 @@ public class DireccionController {
     @Operation(summary = "Registrar una nueva dirección")
     @ApiResponse(responseCode = "201", description = "Dirección registrada")
     @ApiResponse(responseCode = "400", description = "Datos inválidos")
-    // POST /api/direcciones -> crear (el id lo pone el servidor). Responde 201.
+    // POST /api/v1/direcciones -> crear (el id lo pone el servidor). Responde 201.
     @PostMapping
     public ResponseEntity<Direccion> crearDireccion(
             @Valid @RequestBody Direccion direccion) {
@@ -83,7 +83,7 @@ public class DireccionController {
     @Operation(summary = "Actualizar una dirección")
     @ApiResponse(responseCode = "200", description = "Dirección actualizada")
     @ApiResponse(responseCode = "404", description = "Dirección no encontrada")
-    // PUT /api/direcciones/5 -> editar una dirección.
+    // PUT /api/v1/direcciones/5 -> editar una dirección.
     @PutMapping("/{id}")
     public Direccion actualizarDireccion(
             @PathVariable Long id,
@@ -115,5 +115,13 @@ public class DireccionController {
         direccionService.eliminarDireccion(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Verificar si un usuario tiene direcciones")
+    @GetMapping("/usuario/{usuarioId}/existe")
+    public boolean usuarioTieneDirecciones(
+            @PathVariable Long usuarioId) {
+
+        return direccionService.usuarioTieneDirecciones(usuarioId);
     }
 }

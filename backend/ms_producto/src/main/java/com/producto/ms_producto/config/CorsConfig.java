@@ -31,7 +31,7 @@ public class CorsConfig {
         config.setAllowedHeaders(List.of("*")); // incluye Authorization
 
         UrlBasedCorsConfigurationSource fuente = new UrlBasedCorsConfigurationSource();
-        fuente.registerCorsConfiguration("/api/**", config);
+        fuente.registerCorsConfiguration("/api/v1/**", config);
         return fuente;
     }
 }

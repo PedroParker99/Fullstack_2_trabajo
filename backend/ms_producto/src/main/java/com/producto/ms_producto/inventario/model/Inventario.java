@@ -24,6 +24,7 @@ public class Inventario {
 
     // El ID lo pone el servidor al crear el inventario (igual que en productos)
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Positive(message = "El ID del inventario debe ser mayor que cero")
     private Long id;
 

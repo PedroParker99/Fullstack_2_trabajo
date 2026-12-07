@@ -28,33 +28,80 @@ import AdminPanel from './pages/AdminPanel'
 import NoEncontrada from './pages/NoEncontrada'
 import RutaProtegida from './components/RutaProtegida'
 
-// Componente principal: solo contiene la lista de rutas.
 function App() {
   return (
     <Routes>
-      {/* Rutas públicas: comparten Navbar, Footer y carrito lateral */}
+
+      {/* Rutas de la tienda */}
       <Route element={<Layout />}>
+
         <Route index element={<Home />} />
-        <Route path="coleccion" element={<Coleccion />} />
-        <Route path="coleccion/:tematica" element={<Coleccion />} />
-        <Route path="packs" element={<Coleccion />} />
-        <Route path="carrito" element={<Carrito />} />
-        <Route path="checkout" element={<RutaProtegida><Checkout /></RutaProtegida>} />
-        <Route path="registro" element={<Registro />} />
-        <Route path="ingresar" element={<Ingresar />} />
-        <Route path="perfil" element={<RutaProtegida><Perfil /></RutaProtegida>} />
-        <Route path="*" element={<NoEncontrada />} />
+
+        <Route
+          path="coleccion"
+          element={<Coleccion />}
+        />
+
+        <Route
+          path="coleccion/:tematica"
+          element={<Coleccion />}
+        />
+
+        <Route
+          path="packs"
+          element={<Coleccion />}
+        />
+
+        <Route
+          path="carrito"
+          element={<Carrito />}
+        />
+
+        <Route
+          path="checkout"
+          element={
+            <RutaProtegida>
+              <Checkout />
+            </RutaProtegida>
+          }
+        />
+
+        <Route
+          path="registro"
+          element={<Registro />}
+        />
+
+        <Route
+          path="ingresar"
+          element={<Ingresar />}
+        />
+
+        <Route
+          path="perfil"
+          element={
+            <RutaProtegida>
+              <Perfil />
+            </RutaProtegida>
+          }
+        />
+
+        <Route
+          path="*"
+          element={<NoEncontrada />}
+        />
+
       </Route>
 
-      {/* Panel de administración: sin el Navbar de la tienda y solo para ADMIN */}
+      {/* Panel disponible para ADMIN y VENDEDOR */}
       <Route
         path="admin"
         element={
-          <RutaProtegida rol="ADMIN">
+          <RutaProtegida roles={['ADMIN', 'VENDEDOR']}>
             <AdminPanel />
           </RutaProtegida>
         }
       />
+
     </Routes>
   )
 }

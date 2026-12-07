@@ -1,5 +1,5 @@
 /*
- * FavoritoController.java — LAS RUTAS DE FAVORITOS (/api/favoritos)
+ * FavoritoController.java — LAS RUTAS DE FAVORITOS (/api/v1/favoritos)
  *
  * Con Permisos se revisa que cada cliente solo vea, agregue o borre SUS favoritos.
  */
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/favoritos")
+@RequestMapping("/api/v1/favoritos")
 public class FavoritoController {
 
     private final FavoritoService favoritoService;

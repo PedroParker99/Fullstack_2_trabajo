@@ -12,25 +12,41 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { useSesion } from '../hooks/useSesion'
+import type { RolUsuario } from '../models/Usuario'
 
 interface RutaProtegidaProps {
   children: ReactNode
-  // Si se indica, además de iniciar sesión hay que tener ese rol (por ejemplo 'ADMIN').
-  rol?: string
+  rol?: RolUsuario
+  roles?: RolUsuario[]
 }
 
-// Envuelve una página que necesita sesión.
-// - Sin sesión: lleva a /ingresar y recuerda a qué página quería ir.
-// - Con sesión, pero sin el rol pedido: lleva al inicio.
-function RutaProtegida({ children, rol }: RutaProtegidaProps) {
+function RutaProtegida({
+  children,
+  rol,
+  roles,
+}: RutaProtegidaProps) {
+
   const { usuario } = useSesion()
   const ubicacion = useLocation()
 
+  // Si no hay sesión, redirigir al login.
   if (!usuario) {
-    return <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />
+    return (
+      <Navigate
+        to="/ingresar"
+        replace
+        state={{ desde: ubicacion.pathname }}
+      />
+    )
   }
 
+  // Verificar un rol específico.
   if (rol && usuario.rol !== rol) {
+    return <Navigate to="/" replace />
+  }
+
+  // Verificar varios roles permitidos.
+  if (roles && !roles.includes(usuario.rol)) {
     return <Navigate to="/" replace />
   }
 

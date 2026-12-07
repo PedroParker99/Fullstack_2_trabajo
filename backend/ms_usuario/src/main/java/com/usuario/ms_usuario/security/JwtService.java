@@ -7,6 +7,7 @@
  * validarToken(token): revisa la firma y que no esté vencido; si algo falla, lanza error.
  * Los otros 4 microservicios tienen la misma clave, así pueden comprobar el token solos.
  */
+
 package com.usuario.ms_usuario.security;
 
 import com.usuario.ms_usuario.model.Usuario;
@@ -25,21 +26,29 @@ import java.util.Date;
 @Service
 public class JwtService {
 
+    private static final long DURACION_TOKEN_SERVICIO_MS =
+            5 * 60 * 1000;
+
     private final SecretKey clave;
     private final long expiracionMs;
+    private final String nombreServicio;
 
-    // @Value lee los valores de application.properties.
-    public JwtService(@Value("${jwt.secreto}") String secreto,
-                      @Value("${jwt.expiracion-minutos}") long expiracionMinutos) {
-        // La clave en Base64 se convierte en una clave HMAC-SHA256.
-        this.clave = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secreto));
+    public JwtService(
+            @Value("${jwt.secreto}") String secreto,
+            @Value("${jwt.expiracion-minutos}") long expiracionMinutos,
+            @Value("${spring.application.name}") String nombreServicio) {
+
+        this.clave = Keys.hmacShaKeyFor(
+                Decoders.BASE64.decode(secreto)
+        );
+
         this.expiracionMs = expiracionMinutos * 60 * 1000;
+        this.nombreServicio = nombreServicio;
     }
 
-    // Crea el token con los datos que los demás servicios necesitarán:
-    // quién es (subject = correo), su id y su rol.
-    // Se llama desde UsuarioService.iniciarSesion() cuando el correo y la contraseña están bien.
+    // Token para usuarios que inician sesión.
     public String generarToken(Usuario usuario) {
+
         Date ahora = new Date();
 
         return Jwts.builder()
@@ -47,16 +56,32 @@ public class JwtService {
                 .claim("id", usuario.getId())
                 .claim("rol", usuario.getRol())
                 .issuedAt(ahora)
-                .expiration(new Date(ahora.getTime() + expiracionMs))
+                .expiration(new Date(
+                        ahora.getTime() + expiracionMs
+                ))
                 .signWith(clave)
                 .compact();
     }
 
-    // Verifica la firma y la fecha de vencimiento, y devuelve los datos del token.
-    // Si el token fue modificado o ya venció, lanza una excepción (JwtException).
-    // Lo usaremos en el paso 5 para proteger los endpoints.
-    // Devuelve los "claims" (los datos de adentro del token) si el token es válido.
+    // Token para comunicación entre microservicios.
+    public String generarTokenServicio() {
+
+        Date ahora = new Date();
+
+        return Jwts.builder()
+                .subject(nombreServicio)
+                .claim("rol", "SERVICIO")
+                .issuedAt(ahora)
+                .expiration(new Date(
+                        ahora.getTime() + DURACION_TOKEN_SERVICIO_MS
+                ))
+                .signWith(clave)
+                .compact();
+    }
+
+    // Validar firma y vencimiento del token.
     public Claims validarToken(String token) {
+
         return Jwts.parser()
                 .verifyWith(clave)
                 .build()

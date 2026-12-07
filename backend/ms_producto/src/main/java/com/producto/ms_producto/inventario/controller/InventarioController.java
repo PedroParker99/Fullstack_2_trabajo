@@ -1,5 +1,5 @@
 /*
- * InventarioController.java — LAS RUTAS DEL INVENTARIO (/api/inventarios)
+ * InventarioController.java — LAS RUTAS DEL INVENTARIO (/api/v1/inventarios)
  *
  * Aquí se maneja el stock. Las rutas "agregar" y "descontar" las usa ms_pedido
  * al comprar o cancelar (con token de servicio) y también el admin.
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/inventarios")
+@RequestMapping("/api/v1/inventarios")
 public class InventarioController {
 
     private final InventarioService inventarioService;

@@ -74,3 +74,10 @@ export const cambiarEstadoPedido = async (pedidoId: number, estado: string): Pro
   const respuesta = await apiPedidos.patch<Pedido>(`/pedidos/${pedidoId}/estado`, { estado })
   return respuesta.data
 }
+
+// DELETE /api/pedidos/{id} (solo ADMIN)
+export const eliminarPedido = async (
+  id: number
+): Promise<void> => {
+  await apiPedidos.delete(`/pedidos/${id}`)
+}

@@ -3,7 +3,7 @@
  *
  * Un controller recibe las peticiones HTTP y se las pasa al service.
  * No tiene lógica de negocio: solo "atiende la puerta".
- * Todas las rutas empiezan con /api/cupones (por @RequestMapping).
+ * Todas las rutas empiezan con /api/v1/cupones (por @RequestMapping).
  * @RestController = las respuestas se devuelven como JSON automáticamente.
  */
 package com.cupon.ms_cupon.controller;
@@ -19,25 +19,25 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/cupones")
+@RequestMapping("/api/v1/cupones")
 @RequiredArgsConstructor
 public class CuponController {
 
     private final CuponService cuponService;
 
-    // GET /api/cupones -> lista todos los cupones (admin).
+    // GET /api/v1/cupones -> lista todos los cupones (admin).
     @GetMapping
     public List<Cupon> listar() {
         return cuponService.listar();
     }
 
-    // GET /api/cupones/5 -> un cupón por su id. @PathVariable toma el 5 de la URL.
+    // GET /api/v1/cupones/5 -> un cupón por su id. @PathVariable toma el 5 de la URL.
     @GetMapping("/{id}")
     public Cupon buscarPorId(@PathVariable Long id) {
         return cuponService.buscarPorId(id);
     }
 
-    // POST /api/cupones -> crea un cupón. @Valid revisa las validaciones de Cupon.java.
+    // POST /api/v1/cupones -> crea un cupón. @Valid revisa las validaciones de Cupon.java.
     // Responde 201 (Created) en vez de 200.
     @PostMapping
     public ResponseEntity<Cupon> crear(@Valid @RequestBody Cupon cupon) {
@@ -45,14 +45,14 @@ public class CuponController {
                 .body(cuponService.crear(cupon));
     }
 
-    // PUT /api/cupones/5 -> actualiza un cupón (el admin lo usa para activar/desactivar).
+    // PUT /api/v1/cupones/5 -> actualiza un cupón (el admin lo usa para activar/desactivar).
     @PutMapping("/{id}")
     public Cupon actualizar(@PathVariable Long id,
                             @Valid @RequestBody Cupon cupon) {
         return cuponService.actualizar(id, cupon);
     }
 
-    // GET /api/cupones/validar/FIESTA20 -> revisa si el cupón se puede usar HOY.
+    // GET /api/v1/cupones/validar/FIESTA20 -> revisa si el cupón se puede usar HOY.
     // Lo usan el checkout (para mostrar el descuento) y ms_pedido (al crear el pedido).
     @GetMapping("/validar/{codigo}")
     public Cupon validarCupon(@PathVariable String codigo) {

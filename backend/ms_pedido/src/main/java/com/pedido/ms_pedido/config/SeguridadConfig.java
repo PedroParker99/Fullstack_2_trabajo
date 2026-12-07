@@ -23,47 +23,110 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// Las reglas de quién puede usar qué endpoint en ms_pedido.
-//   permitAll()        = cualquiera, sin token
-//   authenticated()    = cualquiera con un token válido
-//   hasRole("ADMIN")   = solo si el token dice rol ADMIN
-// Sin token (o con token falso) responde 401; con token pero sin el rol, 403.
-// El ORDEN importa: Spring usa la primera regla que calce con la petición.
-// Ojo: que un CLIENTE vea solo SUS datos se revisa en los controllers (clase Permisos).
 @Configuration
 public class SeguridadConfig {
 
     @Bean
-    public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http, JwtService jwtService) throws Exception {
+    public SecurityFilterChain cadenaDeSeguridad(
+            HttpSecurity http,
+            JwtService jwtService) throws Exception {
+
         http
-                // No usamos sesiones ni formularios de Spring: todo va con el token
                 .csrf(csrf -> csrf.disable())
-                .cors(Customizer.withDefaults()) // usa el CorsConfig de esta misma carpeta
-                .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .cors(Customizer.withDefaults())
+
+                .sessionManagement(sesion -> sesion
+                        .sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        ))
+
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
-                // Sin token válido -> 401 (si no lo pongo, Spring responde 403 para todo)
+
                 .exceptionHandling(errores -> errores
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint(
+                                new HttpStatusEntryPoint(
+                                        HttpStatus.UNAUTHORIZED
+                                )
+                        ))
+
                 .authorizeHttpRequests(reglas -> reglas
-                        // El navegador pregunta con OPTIONS antes de mandar el token (CORS)
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        // Swagger libre para poder probar
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        // La lista de TODOS los pedidos, cambiar su estado o borrarlos: solo el admin
-                        .requestMatchers(HttpMethod.GET, "/api/pedidos").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/pedidos/**").hasRole("ADMIN")
-                        // Esta la usa ms_direccion antes de borrar una dirección
-                        .requestMatchers(HttpMethod.GET, "/api/pedidos/direccion/*/existe").hasAnyRole("SERVICIO", "ADMIN")
-                        // Todo lo demás (comprar, pagar, ver SUS pedidos): con sesión,
-                        // y el controller revisa que sean suyos
-                        .requestMatchers("/api/**").authenticated()
-                        // Cualquier otra cosa (por ejemplo la página /error de Spring) queda libre
+
+                        // Peticiones CORS.
+                        .requestMatchers(
+                                HttpMethod.OPTIONS, "/**"
+                        ).permitAll()
+
+                        // Swagger.
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**"
+                        ).permitAll()
+
+                        // Consultas internas entre microservicios.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/pedidos/direccion/*/existe",
+                                "/api/v1/pedidos/producto/*/existe",
+                                "/api/v1/pedidos/usuario/*/existe"
+                        ).hasAnyRole("SERVICIO", "ADMIN")
+
+                        // ADMIN y VENDEDOR pueden listar pedidos.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/pedidos"
+                        ).hasAnyRole("ADMIN", "VENDEDOR")
+
+                        // Consultas de pedidos.
+                        // El controller verifica los permisos.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/pedidos/*",
+                                "/api/v1/pedidos/*/detalles",
+                                "/api/v1/pedidos/usuario/*"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "VENDEDOR",
+                                "CLIENTE",
+                                "SERVICIO"
+                        )
+
+                        // Crear pedidos: administrador o cliente.
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/pedidos"
+                        ).hasAnyRole("ADMIN", "CLIENTE")
+
+                        // Pago desde el checkout, si existe la ruta.
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/pedidos/*/pago"
+                        ).hasAnyRole("ADMIN", "CLIENTE")
+
+                        // Cambiar estado: solo ADMIN.
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/v1/pedidos/*/estado"
+                        ).hasRole("ADMIN")
+
+                        // Eliminar pedidos: solo ADMIN.
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/v1/pedidos/**"
+                        ).hasRole("ADMIN")
+
+                        // Cualquier otra ruta API queda restringida.
+                        .requestMatchers("/api/v1/**")
+                        .denyAll()
+
                         .anyRequest().permitAll()
                 )
-                // Mi filtro va antes que el filtro normal de usuario/contraseña de Spring
-                .addFilterBefore(new JwtFiltro(jwtService), UsernamePasswordAuthenticationFilter.class);
+
+                .addFilterBefore(
+                        new JwtFiltro(jwtService),
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
     }

@@ -36,8 +36,15 @@ export const obtenerCupones = async (): Promise<Cupon[]> => {
 }
 
 // POST http://localhost:8088/api/cupones   (solo ADMIN)
-export const crearCupon = async (datos: NuevoCupon): Promise<Cupon> => {
-  const respuesta = await apiCupones.post<Cupon>('/cupones', datos)
+export const crearCupon = async (
+  datos: NuevoCupon
+): Promise<Cupon> => {
+
+  const respuesta = await apiCupones.post<Cupon>('/cupones', {
+    ...datos,
+    usosActuales: 0,
+  })
+
   return respuesta.data
 }
 
@@ -56,4 +63,11 @@ export const estadoCupon = (cupon: Cupon, hoy: string): 'Activo' | 'Inactivo' | 
   if (cupon.usosActuales >= cupon.limiteUsos) return 'Agotado'
   if (cupon.fechaInicio > hoy) return 'Programado'
   return 'Activo'
+}
+
+// DELETE /api/cupones/{id} (solo ADMIN)
+export const eliminarCupon = async (
+  id: number
+): Promise<void> => {
+  await apiCupones.delete(`/cupones/${id}`)
 }

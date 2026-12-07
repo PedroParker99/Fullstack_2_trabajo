@@ -1,5 +1,5 @@
 /*
- * ProductoController.java — LAS RUTAS DE ms_producto (/api/productos)
+ * ProductoController.java — LAS RUTAS DE ms_producto (/api/v1/productos)
  *
  * Ver productos es público; crear, editar y borrar es solo para ADMIN (SeguridadConfig).
  */
@@ -19,7 +19,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
-@RequestMapping("/api/productos")
+@RequestMapping("/api/v1/productos")
 // (Saqué el @CrossOrigin("*") que había aquí: ahora el CORS lo maneja CorsConfig,
 //  y "*" dejaba que CUALQUIER página llamara a la API.)
 public class ProductoController {
@@ -30,7 +30,7 @@ public class ProductoController {
         this.productoService = productoService;
     }
 
-    // GET /api/productos -> el catálogo completo (lo usa toda la tienda).
+    // GET /api/v1/productos -> el catálogo completo (lo usa toda la tienda).
     @GetMapping
     public List<Producto> listarProductos() {
         return productoService.listarProductos();
@@ -39,20 +39,20 @@ public class ProductoController {
     @Operation(summary = "Buscar un producto por su ID")
     @ApiResponse(responseCode = "200", description = "Producto encontrado")
     @ApiResponse(responseCode = "404", description = "Producto no encontrado")
-    // GET /api/productos/5 -> un producto.
+    // GET /api/v1/productos/5 -> un producto.
     @GetMapping("/{id}")
     public Producto buscarProducto(@PathVariable Long id) {
         return productoService.buscarProducto(id);
     }
 
-    // POST /api/productos -> crear producto (admin). Responde 201.
+    // POST /api/v1/productos -> crear producto (admin). Responde 201.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Producto guardarProducto(@Valid @RequestBody Producto producto) {
         return productoService.guardarProducto(producto);
     }
 
-    // PUT /api/productos/5 -> editar producto (admin).
+    // PUT /api/v1/productos/5 -> editar producto (admin).
     @PutMapping("/{id}")
     public Producto actualizarProducto(
             @PathVariable Long id,
@@ -61,7 +61,7 @@ public class ProductoController {
         return productoService.actualizarProducto(id, producto);
     }
 
-    // DELETE /api/productos/5 -> borrar producto (admin). Responde 204.
+    // DELETE /api/v1/productos/5 -> borrar producto (admin). Responde 204.
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminarProducto(@PathVariable Long id) {

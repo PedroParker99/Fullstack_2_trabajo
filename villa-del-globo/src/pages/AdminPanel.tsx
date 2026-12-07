@@ -1,12 +1,11 @@
 /*
- * AdminPanel.tsx — PÁGINA DEL PANEL DE ADMINISTRACIÓN (/admin)
+ * AdminPanel.tsx — PANEL DE ADMINISTRACIÓN
  *
- * Solo entra el rol ADMIN (está protegida en App.tsx).
- * Funciona como una "mini app": a la izquierda el SidebarAdmin y a la derecha
- * la sección activa. El estado "activo" dice qué sección se muestra:
- * dashboard, pedidos, productos, clientes o descuentos.
- * No usa rutas distintas: cambia el contenido con un if/condicional según "activo".
+ * ADMIN: acceso completo a todas las secciones.
+ * VENDEDOR: acceso de solo lectura a productos y pedidos.
+ * CLIENTE: acceso restringido mediante RutaProtegida.
  */
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Dashboard from '../components/admin/Dashboard'
@@ -18,29 +17,55 @@ import SidebarAdmin from '../components/admin/SidebarAdmin'
 import { useSesion } from '../hooks/useSesion'
 import { obtenerItemsAdmin } from '../services/adminService'
 
-// Título que se muestra arriba según la sección activa.
+// Títulos de las secciones.
 const titulos: Record<string, string> = {
   dashboard: 'Panel de control',
   productos: 'Gestión de productos',
-  clientes: 'Gestión de clientes',
+  clientes: 'Gestión de usuarios',
   pedidos: 'Gestión de pedidos',
-  descuentos: 'Gestión de descuentos'
+  descuentos: 'Gestión de descuentos',
+  informes: 'Informes'
 }
 
 function AdminPanel() {
-  const items = obtenerItemsAdmin()
-  const [activo, setActivo] = useState('dashboard')
+
   const { usuario, cerrarSesion } = useSesion()
+
+  const esAdmin = usuario?.rol === 'ADMIN'
+  const esVendedor = usuario?.rol === 'VENDEDOR'
+
+  // Menú disponible según el rol.
+  const items = obtenerItemsAdmin(
+    usuario?.rol ?? 'CLIENTE'
+  )
+
+  // Sección inicial según el rol.
+  const [seccionActiva, setActivo] = useState(
+    esAdmin ? 'dashboard' : 'productos'
+  )
+
+  // Comprueba que la sección activa esté permitida.
+  const activo = items.some(
+    (item) => item.id === seccionActiva
+  )
+    ? seccionActiva
+    : items[0]?.id ?? ''
+
   const navigate = useNavigate()
 
-  // Cierra la sesión y manda al inicio de la tienda.
+  // Cerrar sesión y regresar a la tienda.
   const salir = () => {
     cerrarSesion()
     navigate('/')
   }
 
-  // Cambia la sección activa (la llama el menú lateral y los accesos rápidos del Dashboard).
+  // Cambiar únicamente a secciones autorizadas.
   const cambiarSeccion = (seccion: string) => {
+
+    if (!items.some((item) => item.id === seccion)) {
+      return
+    }
+
     setActivo(seccion)
 
     window.scrollTo({
@@ -51,6 +76,29 @@ function AdminPanel() {
   }
 
   const titulo = titulos[activo] ?? activo
+
+  // Protección adicional del panel.
+  if (!esAdmin && !esVendedor) {
+    return (
+      <main className="container py-5 text-center">
+
+        <i className="bi bi-shield-lock fs-1 text-danger"></i>
+
+        <h2 className="fw-bold mt-3">
+          Acceso restringido
+        </h2>
+
+        <p className="text-muted">
+          No tienes permisos para acceder a este panel.
+        </p>
+
+        <Link to="/" className="btn btn-rosa">
+          Volver a la tienda
+        </Link>
+
+      </main>
+    )
+  }
 
   return (
     <div
@@ -86,18 +134,22 @@ function AdminPanel() {
               />
 
               <div>
+
                 <h5 className="fw-bold mb-1">
                   Villa del Globo
                 </h5>
 
                 <small className="text-white-50">
-                  Panel de administración
+                  {esAdmin
+                    ? 'Panel de administración'
+                    : 'Panel de vendedor'}
                 </small>
+
               </div>
 
             </div>
 
-            {/* Acciones del administrador */}
+            {/* Acciones del usuario */}
             <div className="d-flex flex-wrap align-items-center gap-3">
 
               <Link
@@ -122,13 +174,17 @@ function AdminPanel() {
                 </div>
 
                 <div>
+
                   <p className="small fw-bold mb-0">
-                    {usuario?.nombre ?? 'Administrador'}
+                    {usuario?.nombre ?? (
+                      esAdmin ? 'Administrador' : 'Vendedor'
+                    )}
                   </p>
 
                   <small className="text-white-50">
-                    Administrador
+                    {esAdmin ? 'Administrador' : 'Vendedor'}
                   </small>
+
                 </div>
 
               </div>
@@ -161,16 +217,23 @@ function AdminPanel() {
 
           {/* Navegación */}
           <nav aria-label="breadcrumb">
+
             <ol className="breadcrumb small mb-3">
 
               <li className="breadcrumb-item">
+
                 <button
                   type="button"
                   className="btn btn-link text-rosa p-0 text-decoration-none small"
-                  onClick={() => cambiarSeccion('dashboard')}
+                  onClick={() =>
+                    cambiarSeccion(
+                      esAdmin ? 'dashboard' : 'productos'
+                    )
+                  }
                 >
-                  Administración
+                  {esAdmin ? 'Administración' : 'Vendedor'}
                 </button>
+
               </li>
 
               <li
@@ -181,6 +244,7 @@ function AdminPanel() {
               </li>
 
             </ol>
+
           </nav>
 
           {/* Encabezado de la sección */}
@@ -191,7 +255,11 @@ function AdminPanel() {
               <div>
 
                 <span className="text-rosa small fw-bold text-uppercase">
-                  Gestión de la tienda
+
+                  {esAdmin
+                    ? 'Gestión de la tienda'
+                    : 'Consulta de la tienda'}
+
                 </span>
 
                 <h2 className="fw-bold mt-2 mb-2">
@@ -199,8 +267,11 @@ function AdminPanel() {
                 </h2>
 
                 <p className="text-muted mb-0">
-                  Administra y controla las operaciones
-                  de Villa del Globo.
+
+                  {esAdmin
+                    ? 'Administra y controla las operaciones de Villa del Globo.'
+                    : 'Consulta los productos y pedidos de Villa del Globo.'}
+
                 </p>
 
               </div>
@@ -208,6 +279,7 @@ function AdminPanel() {
               <div className="text-md-end">
 
                 <p className="text-muted small mb-1">
+
                   <i className="bi bi-calendar3 me-2"></i>
 
                   {new Date().toLocaleDateString('es-CL', {
@@ -215,11 +287,21 @@ function AdminPanel() {
                     month: 'long',
                     year: 'numeric'
                   })}
+
                 </p>
 
-                <span className="badge bg-primary">
+                <span
+                  className={`badge ${
+                    esAdmin ? 'bg-primary' : 'bg-secondary'
+                  }`}
+                >
+
                   <i className="bi bi-shield-check me-1"></i>
-                  Acceso administrativo
+
+                  {esAdmin
+                    ? 'Acceso administrativo'
+                    : 'Acceso de solo lectura'}
+
                 </span>
 
               </div>
@@ -237,23 +319,29 @@ function AdminPanel() {
             }}
           >
 
-            {activo === 'dashboard' ? (
+            {esAdmin && activo === 'dashboard' ? (
 
               <Dashboard onIr={cambiarSeccion} />
 
             ) : activo === 'productos' ? (
 
-              <SeccionProductos />
+              <SeccionProductos
+                key={usuario?.rol}
+                soloLectura={!esAdmin}
+              />
 
-            ) : activo === 'clientes' ? (
+            ) : esAdmin && activo === 'clientes' ? (
 
               <SeccionClientes />
 
             ) : activo === 'pedidos' ? (
 
-              <SeccionPedidos />
+              <SeccionPedidos
+                key={usuario?.rol}
+                soloLectura={!esAdmin}
+              />
 
-            ) : activo === 'descuentos' ? (
+            ) : esAdmin && activo === 'descuentos' ? (
 
               <SeccionDescuentos />
 
@@ -274,9 +362,17 @@ function AdminPanel() {
                 <button
                   type="button"
                   className="btn btn-rosa"
-                  onClick={() => cambiarSeccion('dashboard')}
+                  onClick={() =>
+                    cambiarSeccion(
+                      esAdmin ? 'dashboard' : 'productos'
+                    )
+                  }
                 >
-                  Volver al panel de control
+
+                  {esAdmin
+                    ? 'Volver al panel de control'
+                    : 'Volver a productos'}
+
                 </button>
 
               </div>
@@ -289,9 +385,14 @@ function AdminPanel() {
           <footer className="text-center mt-4 py-3">
 
             <small className="text-muted">
+
               Villa del Globo © {new Date().getFullYear()}
               {' · '}
-              Sistema de administración
+
+              {esAdmin
+                ? 'Sistema de administración'
+                : 'Sistema de consulta para vendedores'}
+
             </small>
 
           </footer>

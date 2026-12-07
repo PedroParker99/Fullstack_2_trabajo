@@ -13,43 +13,94 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
-// Las reglas de SeguridadConfig solo miran el ROL. Pero hay casos donde además
-// hay que mirar DE QUIÉN son los datos: un CLIENTE puede ver SU perfil,
-// pero no el de otra persona. Para eso están estos métodos, que uso en los controllers.
 public final class Permisos {
 
     private Permisos() {
-        // Solo tiene métodos static, no se crean objetos de esta clase
     }
 
-    // Quién hizo la petición (lo dejó guardado el JwtFiltro)
+    // Obtener el usuario autenticado.
     public static UsuarioAutenticado usuarioActual() {
-        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
 
-        if (autenticacion != null && autenticacion.getPrincipal() instanceof UsuarioAutenticado usuario) {
+        Authentication autenticacion =
+                SecurityContextHolder
+                        .getContext()
+                        .getAuthentication();
+
+        if (autenticacion != null &&
+                autenticacion.getPrincipal()
+                        instanceof UsuarioAutenticado usuario) {
+
             return usuario;
         }
 
-        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Debes iniciar sesión");
+        throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "Debes iniciar sesión"
+        );
     }
 
     public static boolean esAdmin() {
         return "ADMIN".equals(usuarioActual().rol());
     }
 
-    // El ADMIN y los otros microservicios (SERVICIO) pueden ver los datos de cualquiera.
-    // Un CLIENTE solo los suyos: si el id no es el de su token, responde 403.
-    public static void verificarDueno(Long usuarioId) {
+    public static boolean esVendedor() {
+        return "VENDEDOR".equals(usuarioActual().rol());
+    }
+
+    // Verificar permisos de lectura.
+    // ADMIN, VENDEDOR y SERVICIO pueden consultar pedidos.
+    // CLIENTE solo puede consultar sus propios pedidos.
+    public static void verificarLectura(Long usuarioId) {
+
         UsuarioAutenticado usuario = usuarioActual();
 
-        if ("ADMIN".equals(usuario.rol()) || "SERVICIO".equals(usuario.rol())) {
+        if ("ADMIN".equals(usuario.rol()) ||
+                "VENDEDOR".equals(usuario.rol()) ||
+                "SERVICIO".equals(usuario.rol())) {
+
             return;
         }
 
-        if (usuario.id() == null || !usuario.id().equals(usuarioId)) {
+        if ("CLIENTE".equals(usuario.rol()) &&
+                usuario.id() != null &&
+                usuario.id().equals(usuarioId)) {
+
+            return;
+        }
+
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "No tienes permiso para consultar estos pedidos"
+        );
+    }
+
+    // Verificar propiedad para operaciones de escritura.
+    // El vendedor no puede modificar pedidos.
+    public static void verificarDueno(Long usuarioId) {
+
+        UsuarioAutenticado usuario = usuarioActual();
+
+        if ("VENDEDOR".equals(usuario.rol())) {
+
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "No tienes permiso para ver o modificar datos de otro usuario"
+                    "El vendedor tiene permisos de solo lectura"
+            );
+        }
+
+        if ("ADMIN".equals(usuario.rol()) ||
+                "SERVICIO".equals(usuario.rol())) {
+
+            return;
+        }
+
+        if (!"CLIENTE".equals(usuario.rol()) ||
+                usuario.id() == null ||
+                !usuario.id().equals(usuarioId)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No tienes permiso para modificar estos datos"
             );
         }
     }

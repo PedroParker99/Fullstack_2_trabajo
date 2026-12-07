@@ -13,52 +13,114 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Usuario } from '../models/Usuario'
-import { cargarSesion, EVENTO_SESION_EXPIRADA, guardarSesion } from '../services/sesion'
+
+import {
+  cargarSesion,
+  guardarSesion,
+  EVENTO_SESION_EXPIRADA,
+  EVENTO_SESION_RENOVADA,
+} from '../services/sesion'
+
 import type { Sesion } from '../services/sesion'
-import { leerToken } from '../utils/jwt'
+import { revocarSesion } from '../services/api'
 import { SesionContext } from './SesionContext'
 
-export function SesionProvider({ children }: { children: ReactNode }) {
-  // Carga perezosa: si el navegador se recarga, el usuario sigue conectado
-  // (mientras su token no haya vencido).
-  const [sesion, setSesion] = useState<Sesion | null>(cargarSesion)
+export function SesionProvider({
+  children,
+}: {
+  children: ReactNode
+}) {
 
-  // Guarda en localStorage AL MISMO TIEMPO que cambia el estado (no en un useEffect),
-  // para que Axios ya tenga el token en la primera petición después del login.
+  const [sesion, setSesion] =
+    useState<Sesion | null>(cargarSesion)
+
   const cambiarSesion = (nueva: Sesion | null) => {
     guardarSesion(nueva)
     setSesion(nueva)
   }
 
-  // Si Axios recibió un 401 con token, el interceptor avisa con este evento.
   useEffect(() => {
+
     const alExpirar = () => setSesion(null)
-    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirar)
-    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirar)
+
+    const alRenovar = () => setSesion(cargarSesion())
+
+    window.addEventListener(
+      EVENTO_SESION_EXPIRADA,
+      alExpirar
+    )
+
+    window.addEventListener(
+      EVENTO_SESION_RENOVADA,
+      alRenovar
+    )
+
+    return () => {
+
+      window.removeEventListener(
+        EVENTO_SESION_EXPIRADA,
+        alExpirar
+      )
+
+      window.removeEventListener(
+        EVENTO_SESION_RENOVADA,
+        alRenovar
+      )
+    }
+
   }, [])
 
-  // Cierra la sesión sola cuando llega la hora de vencimiento del token.
-  useEffect(() => {
-    if (!sesion) return
-    const vence = leerToken(sesion.token)?.exp ?? 0
-    const msRestantes = vence * 1000 - Date.now()
-    const temporizador = setTimeout(() => {
-      guardarSesion(null)
-      setSesion(null)
-    }, Math.max(0, msRestantes))
-    return () => clearTimeout(temporizador)
-  }, [sesion])
+  const iniciarSesion = (
+    token: string,
+    usuario: Usuario,
+    refreshToken: string
+  ) => {
+
+    cambiarSesion({
+      token,
+      usuario,
+      refreshToken,
+    })
+  }
+
+  const actualizarDatosSesion = (usuario: Usuario) => {
+
+    const actual = cargarSesion()
+
+    if (actual && actual.usuario.id === usuario.id) {
+      cambiarSesion({
+        ...actual,
+        usuario,
+      })
+    }
+  }
+
+  const cerrarSesion = () => {
+
+    const actual = cargarSesion()
+
+    cambiarSesion(null)
+
+    if (actual?.refreshToken) {
+
+      void revocarSesion(actual.refreshToken)
+        .catch((error) => {
+          console.error(
+            'No se pudo revocar la sesión en el servidor',
+            error
+          )
+        })
+    }
+  }
 
   return (
     <SesionContext.Provider
       value={{
         usuario: sesion?.usuario ?? null,
         token: sesion?.token ?? null,
-        iniciarSesion: (token: string, usuario: Usuario) => cambiarSesion({ token, usuario }),
-        actualizarDatosSesion: (usuario: Usuario) => {
-          if (sesion) cambiarSesion({ ...sesion, usuario })
-        },
-        cerrarSesion: () => cambiarSesion(null),
+        iniciarSesion,
+        actualizarDatosSesion,
+        cerrarSesion,
       }}
     >
       {children}

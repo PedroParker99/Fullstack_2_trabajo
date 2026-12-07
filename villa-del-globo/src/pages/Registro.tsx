@@ -61,8 +61,8 @@ function Registro() {
       await crearUsuario(formulario)
       // Crear la cuenta no entrega token: se hace el login con los mismos datos
       // para que quede conectado apenas crea su cuenta.
-      const { token, usuario } = await ingresar(formulario.correo, formulario.contrasena)
-      iniciarSesion(token, usuario)
+      const { token, usuario, refreshToken } = await ingresar(formulario.correo, formulario.contrasena)
+      iniciarSesion(token, usuario, refreshToken)
       setUsuarioCreado(usuario)
       setFormulario(formularioVacio)
       setConfirmacion('')

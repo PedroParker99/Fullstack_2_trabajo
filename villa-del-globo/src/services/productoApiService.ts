@@ -93,3 +93,9 @@ export const crearInventario = async (
   })
   return respuesta.data
 }
+
+export const eliminarProductoApi = async (
+  id: number
+): Promise<void> => {
+  await apiProductos.delete(`/productos/${id}`)
+}

@@ -2,11 +2,11 @@
  * InventarioService.java — LAS REGLAS DEL STOCK
  *
  * - Cada producto tiene un solo inventario.
+ * - MySQL genera automáticamente el ID del inventario.
  * - El stock nunca puede quedar negativo.
- * - Cada vez que cambia el inventario, se copia el stock al Producto
- *   (así la tienda siempre muestra el número correcto).
- * - Al descontar se "bloquea" la fila (PESSIMISTIC_WRITE) para que dos compras
- *   al mismo tiempo no vendan la última unidad dos veces.
+ * - Cada movimiento actualiza también el stock del producto.
+ * - Se utiliza bloqueo PESSIMISTIC_WRITE para controlar
+ *   movimientos de stock simultáneos.
  */
 package com.producto.ms_producto.inventario.service;
 
@@ -31,6 +31,7 @@ public class InventarioService {
     public InventarioService(
             InventarioRepository inventarioRepository,
             ProductoRepository productoRepository) {
+
         this.inventarioRepository = inventarioRepository;
         this.productoRepository = productoRepository;
     }
@@ -40,8 +41,9 @@ public class InventarioService {
         return inventarioRepository.findAll();
     }
 
-    // Uno por id; si no existe, 404.
+    // Buscar inventario por ID.
     public Inventario buscarInventario(Long id) {
+
         return inventarioRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -49,48 +51,52 @@ public class InventarioService {
                 ));
     }
 
-    // El inventario de un producto; si no existe, 404.
+    // Buscar inventario por producto.
     public Inventario buscarPorProducto(Long productoId) {
+
         return inventarioRepository.findByProductoId(productoId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Inventario no encontrado para el producto: " + productoId
+                        "Inventario no encontrado para el producto: "
+                                + productoId
                 ));
     }
 
+    // Crear inventario con ID generado automáticamente.
     @Transactional
-    // Crea el inventario de un producto (el producto debe existir y no tener uno ya).
     public Inventario crearInventario(Inventario inventario) {
-
-        // El ID lo pone el servidor: el más alto que existe + 1
-        if (inventario != null) {
-            Long siguienteId = inventarioRepository.findTopByOrderByIdDesc()
-                    .map(ultimo -> ultimo.getId() + 1)
-                    .orElse(1L);
-            inventario.setId(siguienteId);
-        }
 
         validarInventario(inventario);
 
-        if (inventarioRepository.existsByProductoId(inventario.getProductoId())) {
+        // MySQL genera el identificador.
+        inventario.setId(null);
+
+        if (inventarioRepository.existsByProductoId(
+                inventario.getProductoId())) {
+
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "El producto ya tiene un registro de inventario"
             );
         }
 
-        Producto producto = buscarProducto(inventario.getProductoId());
+        Producto producto = buscarProducto(
+                inventario.getProductoId()
+        );
 
-        producto.setStock(inventario.getCantidadDisponible());
+        producto.setStock(
+                inventario.getCantidadDisponible()
+        );
 
         productoRepository.save(producto);
 
         return inventarioRepository.save(inventario);
     }
 
+    // Actualizar cantidad disponible y stock mínimo.
     @Transactional
-    // Cambia cantidad y stock mínimo, y copia el stock al producto.
-    public Inventario actualizarInventario(Long id, Inventario datos) {
+    public Inventario actualizarInventario(
+            Long id, Inventario datos) {
 
         validarInventario(datos);
 
@@ -108,30 +114,44 @@ public class InventarioService {
             );
         }
 
-        if (!inventario.getProductoId().equals(datos.getProductoId())) {
+        if (!inventario.getProductoId().equals(
+                datos.getProductoId())) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "No se puede cambiar el producto asociado al inventario"
             );
         }
 
-        inventario = bloquearInventario(inventario.getProductoId());
+        inventario = bloquearInventario(
+                inventario.getProductoId()
+        );
 
-        Producto producto = buscarProducto(inventario.getProductoId());
+        Producto producto = buscarProducto(
+                inventario.getProductoId()
+        );
 
-        inventario.setCantidadDisponible(datos.getCantidadDisponible());
-        inventario.setStockMinimo(datos.getStockMinimo());
+        inventario.setCantidadDisponible(
+                datos.getCantidadDisponible()
+        );
 
-        producto.setStock(datos.getCantidadDisponible());
+        inventario.setStockMinimo(
+                datos.getStockMinimo()
+        );
+
+        producto.setStock(
+                datos.getCantidadDisponible()
+        );
 
         productoRepository.save(producto);
 
         return inventarioRepository.save(inventario);
     }
 
+    // Agregar unidades al inventario.
     @Transactional
-    // Suma unidades (pedido cancelado o reposición).
-    public Inventario agregarStock(Long productoId, Integer cantidad) {
+    public Inventario agregarStock(
+            Long productoId, Integer cantidad) {
 
         validarCantidad(cantidad);
 
@@ -145,7 +165,9 @@ public class InventarioService {
                     inventario.getCantidadDisponible(),
                     cantidad
             );
+
         } catch (ArithmeticException e) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "La cantidad supera el límite permitido"
@@ -160,9 +182,10 @@ public class InventarioService {
         return inventarioRepository.save(inventario);
     }
 
+    // Descontar unidades al realizar una compra.
     @Transactional
-    // Resta unidades al comprar. Si no alcanza, error 409 "Stock insuficiente".
-    public Inventario descontarStock(Long productoId, Integer cantidad) {
+    public Inventario descontarStock(
+            Long productoId, Integer cantidad) {
 
         validarCantidad(cantidad);
 
@@ -170,13 +193,15 @@ public class InventarioService {
         Producto producto = buscarProducto(productoId);
 
         if (inventario.getCantidadDisponible() < cantidad) {
+
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Stock insuficiente para el producto: " + productoId
             );
         }
 
-        int nuevoStock = inventario.getCantidadDisponible() - cantidad;
+        int nuevoStock =
+                inventario.getCantidadDisponible() - cantidad;
 
         inventario.setCantidadDisponible(nuevoStock);
         producto.setStock(nuevoStock);
@@ -186,8 +211,9 @@ public class InventarioService {
         return inventarioRepository.save(inventario);
     }
 
-    // Los que tienen cantidad menor o igual a su stock mínimo.
+    // Listar inventarios con stock bajo.
     public List<Inventario> listarStockBajo() {
+
         return inventarioRepository.findAll()
                 .stream()
                 .filter(inventario ->
@@ -197,13 +223,15 @@ public class InventarioService {
                 .toList();
     }
 
+    // Eliminar inventarios sin producto asociado.
     @Transactional
-    // Borra un inventario.
     public void eliminarInventario(Long id) {
 
         Inventario inventario = buscarInventario(id);
 
-        if (productoRepository.existsById(inventario.getProductoId())) {
+        if (productoRepository.existsById(
+                inventario.getProductoId())) {
+
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "No se puede eliminar el inventario porque está asociado a un producto"
@@ -213,18 +241,21 @@ public class InventarioService {
         inventarioRepository.delete(inventario);
     }
 
-    // Trae el inventario "bloqueado" mientras dura la operación (evita ventas dobles).
+    // Bloquear inventario durante un movimiento de stock.
     private Inventario bloquearInventario(Long productoId) {
+
         return inventarioRepository
                 .findByProductoIdParaActualizar(productoId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Inventario no encontrado para el producto: " + productoId
+                        "Inventario no encontrado para el producto: "
+                                + productoId
                 ));
     }
 
-    // El producto debe existir para tener inventario.
+    // Verificar que el producto exista.
     private Producto buscarProducto(Long productoId) {
+
         return productoRepository.findById(productoId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -232,12 +263,10 @@ public class InventarioService {
                 ));
     }
 
-    // Cantidad y stock mínimo no pueden ser negativos.
+    // Validar los datos del inventario.
     private void validarInventario(Inventario inventario) {
 
         if (inventario == null ||
-                inventario.getId() == null ||
-                inventario.getId() <= 0 ||
                 inventario.getProductoId() == null ||
                 inventario.getProductoId() <= 0 ||
                 inventario.getCantidadDisponible() == null ||
@@ -252,10 +281,11 @@ public class InventarioService {
         }
     }
 
-    // Lo que se suma o resta debe ser mayor a 0.
+    // Validar cantidades de los movimientos de stock.
     private void validarCantidad(Integer cantidad) {
 
         if (cantidad == null || cantidad <= 0) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "La cantidad debe ser mayor que cero"

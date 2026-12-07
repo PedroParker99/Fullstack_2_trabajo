@@ -1,50 +1,97 @@
 /*
- * usuarioService.ts — PETICIONES A ms_usuario (PUERTO 8087)
+ * usuarioService.ts — PETICIONES A ms_usuario
  *
- * Todas las funciones son "async": esperan (await) la respuesta del backend
- * y devuelven solo los datos (respuesta.data).
- * Funciones: obtener usuarios, crear usuario (registro), ingresar (login)
- * y actualizar los datos de un usuario.
+ * Registro público: siempre CLIENTE.
+ * Creación administrativa: permite seleccionar el rol.
  */
-import type { Usuario } from '../models/Usuario'
+
+import type { Usuario, RolUsuario } from '../models/Usuario'
 import type { RespuestaLogin } from '../models/RespuestaLogin'
 import { apiUsuarios } from './api'
 
-// Datos que escribe la persona en el formulario de registro.
-// Omit = "Usuario, pero sin id ni rol" (esos los pone el sistema).
-// & { contrasena } = se le suma la contraseña, que NO es parte de Usuario
-// porque ms_usuario nunca la devuelve (WRITE_ONLY en Usuario.java).
-export type NuevoUsuario = Omit<Usuario, 'id' | 'rol'> & { contrasena: string }
+// Datos para el registro público.
+export type NuevoUsuario =
+  Omit<Usuario, 'id' | 'rol'> & {
+    contrasena: string
+  }
 
-// GET /api/usuarios
+// Datos para crear usuarios desde el panel ADMIN.
+export type NuevoUsuarioAdmin = NuevoUsuario & {
+  rol: RolUsuario
+}
+
+// LISTAR USUARIOS.
 export const obtenerUsuarios = async (): Promise<Usuario[]> => {
-  const respuesta = await apiUsuarios.get<Usuario[]>('/usuarios')
+  const respuesta =
+    await apiUsuarios.get<Usuario[]>('/usuarios')
+
   return respuesta.data
 }
 
-// POST /api/usuarios
-// Antes aquí se pedía la lista completa de usuarios para calcular el siguiente id
-// (y se mandaba el rol). Ahora el id y el rol CLIENTE los pone ms_usuario,
-// así que solo mando lo que escribió la persona.
-// La contraseña viaja en texto plano y el backend la guarda encriptada con BCrypt.
-export const crearUsuario = async (datos: NuevoUsuario): Promise<Usuario> => {
-  const respuesta = await apiUsuarios.post<Usuario>('/usuarios', datos)
+// REGISTRO PÚBLICO — SOLO CLIENTE.
+export const crearUsuario = async (
+  datos: NuevoUsuario
+): Promise<Usuario> => {
+
+  const respuesta =
+    await apiUsuarios.post<Usuario>(
+      '/usuarios',
+      datos
+    )
+
   return respuesta.data
 }
 
-// POST /api/usuarios/login
-// Si las credenciales son correctas, ms_usuario responde { token, usuario }.
-// Si no, responde 401 y Axios lanza un error con "Correo o contraseña incorrectos".
-export const ingresar = async (correo: string, contrasena: string): Promise<RespuestaLogin> => {
-  const respuesta = await apiUsuarios.post<RespuestaLogin>('/usuarios/login', {
-    correo: correo.trim(),
-    contrasena,
-  })
+// CREAR USUARIO — EXCLUSIVO ADMIN.
+export const crearUsuarioAdmin = async (
+  datos: NuevoUsuarioAdmin
+): Promise<Usuario> => {
+
+  const respuesta =
+    await apiUsuarios.post<Usuario>(
+      '/usuarios/admin',
+      datos
+    )
+
   return respuesta.data
 }
 
-// PUT /api/usuarios/{id}
-export const actualizarUsuario = async (usuario: Usuario): Promise<Usuario> => {
-  const respuesta = await apiUsuarios.put<Usuario>(`/usuarios/${usuario.id}`, usuario)
+// INICIAR SESIÓN.
+export const ingresar = async (
+  correo: string,
+  contrasena: string
+): Promise<RespuestaLogin> => {
+
+  const respuesta =
+    await apiUsuarios.post<RespuestaLogin>(
+      '/usuarios/login',
+      {
+        correo: correo.trim(),
+        contrasena,
+      }
+    )
+
   return respuesta.data
+}
+
+// ACTUALIZAR USUARIO.
+export const actualizarUsuario = async (
+  usuario: Usuario
+): Promise<Usuario> => {
+
+  const respuesta =
+    await apiUsuarios.put<Usuario>(
+      `/usuarios/${usuario.id}`,
+      usuario
+    )
+
+  return respuesta.data
+}
+
+// ELIMINAR USUARIO.
+export const eliminarUsuario = async (
+  id: number
+): Promise<void> => {
+
+  await apiUsuarios.delete(`/usuarios/${id}`)
 }

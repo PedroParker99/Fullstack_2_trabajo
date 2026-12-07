@@ -49,13 +49,13 @@ public class SeguridadConfig {
                         // Swagger libre para poder probar
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         // El catálogo es público: cualquiera puede ver productos y stock
-                        .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/inventarios/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/productos/**", "/api/v1/inventarios/**").permitAll()
                         // Descontar o devolver stock lo hace ms_pedido al comprar o cancelar (o el admin)
                         .requestMatchers(HttpMethod.PATCH,
-                                "/api/inventarios/producto/*/descontar",
-                                "/api/inventarios/producto/*/agregar").hasAnyRole("ADMIN", "SERVICIO")
+                                "/api/v1/inventarios/producto/*/descontar",
+                                "/api/v1/inventarios/producto/*/agregar").hasAnyRole("ADMIN", "SERVICIO")
                         // Crear, editar o borrar productos e inventario: solo el admin
-                        .requestMatchers("/api/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/**").hasRole("ADMIN")
                         // Cualquier otra cosa (por ejemplo la página /error de Spring) queda libre
                         .anyRequest().permitAll()
                 )

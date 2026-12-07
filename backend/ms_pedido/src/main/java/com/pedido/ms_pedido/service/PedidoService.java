@@ -107,7 +107,7 @@ public class PedidoService {
     private CuponResponse validarCupon(String codigo) {
         try {
             CuponResponse cupon = cuponClient.get()
-                    .uri("/api/cupones/validar/{codigo}", codigo.trim())
+                    .uri("/api/v1/cupones/validar/{codigo}", codigo.trim())
                     .retrieve()
                     .body(CuponResponse.class);
 
@@ -155,7 +155,7 @@ public class PedidoService {
 
         try {
             return cuponClient.patch()
-                    .uri("/api/cupones/{id}/" + accion + "/{referencia}",
+                    .uri("/api/v1/cupones/{id}/" + accion + "/{referencia}",
                             cuponId, referenciaPedido)
                     .retrieve()
                     .body(CuponResponse.class);
@@ -184,7 +184,7 @@ public class PedidoService {
 
         try {
             productoClient.patch()
-                    .uri("/api/inventarios/producto/{id}/" + accion, productoId)
+                    .uri("/api/v1/inventarios/producto/{id}/" + accion, productoId)
                     .body(new MovimientoStockRequest(cantidad))
                     .retrieve()
                     .toBodilessEntity();
@@ -209,7 +209,7 @@ public class PedidoService {
     private void verificarUsuario(Long usuarioId) {
         try {
             usuarioClient.get()
-                    .uri("/api/usuarios/{id}", usuarioId)
+                    .uri("/api/v1/usuarios/{id}", usuarioId)
                     .retrieve()
                     .toBodilessEntity();
 
@@ -237,7 +237,7 @@ public class PedidoService {
 
         try {
             direccion = direccionClient.get()
-                    .uri("/api/direcciones/{id}", direccionId)
+                    .uri("/api/v1/direcciones/{id}", direccionId)
                     .retrieve()
                     .body(DireccionResponse.class);
 
@@ -266,7 +266,7 @@ public class PedidoService {
 
         try {
             producto = productoClient.get()
-                    .uri("/api/productos/{id}", productoId)
+                    .uri("/api/v1/productos/{id}", productoId)
                     .retrieve()
                     .body(ProductoResponse.class);
 
@@ -348,8 +348,27 @@ public class PedidoService {
         return pedidoRepository.findByUsuarioId(usuarioId);
     }
 
+    // Comprueba si una dirección está asociada a pedidos.
     public boolean direccionTienePedidos(Long direccionId) {
         return pedidoRepository.existsByDireccionId(direccionId);
+    }
+
+    public boolean usuarioTienePedidos(Long usuarioId) {
+        return pedidoRepository.existsByUsuarioId(usuarioId);
+    }
+
+    // Comprueba si un producto está asociado a pedidos.
+    @Transactional(readOnly = true)
+    public boolean productoTienePedidos(Long productoId) {
+
+        if (productoId == null || productoId <= 0) {
+            throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "El ID del producto debe ser válido"
+            );
+        }
+
+        return detallePedidoRepository.existsByProductoId(productoId);
     }
 
     // Productos de un pedido.

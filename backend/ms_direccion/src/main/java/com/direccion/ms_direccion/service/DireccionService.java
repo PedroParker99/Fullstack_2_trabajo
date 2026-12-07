@@ -56,6 +56,11 @@ public class DireccionService {
         return direccionRepository.findByUsuarioId(usuarioId);
     }
 
+    // Comprueba si un usuario tiene direcciones registradas.
+    public boolean usuarioTieneDirecciones(Long usuarioId) {
+        return direccionRepository.existsByUsuarioId(usuarioId);
+    }
+
     // Una dirección por id; si no existe, 404.
     public Direccion buscarDireccion(Long id) {
         return direccionRepository.findById(id)
@@ -178,11 +183,11 @@ public class DireccionService {
         }
     }
     
-    // Pregunta a ms_pedido: GET /api/pedidos/direccion/{id}/existe.
+    // Pregunta a ms_pedido: GET /api/v1/pedidos/direccion/{id}/existe.
     private boolean direccionTienePedidos(Long direccionId) {
         try {
             Boolean existe = pedidoClient.get()
-                    .uri("/api/pedidos/direccion/{direccionId}/existe", direccionId)
+                    .uri("/api/v1/pedidos/direccion/{direccionId}/existe", direccionId)
                     .retrieve()
                     .body(Boolean.class);
 
@@ -208,7 +213,7 @@ public class DireccionService {
 
         try {
             usuarioClient.get()
-                    .uri("/api/usuarios/{id}", usuarioId)
+                    .uri("/api/v1/usuarios/{id}", usuarioId)
                     .retrieve()
                     .toBodilessEntity();
 

@@ -64,3 +64,21 @@ export const crearDireccion = async (
 
   return respuesta.data
 }
+
+// DELETE /api/direcciones/{id}
+export const eliminarDireccion = async (
+  id: number
+): Promise<void> => {
+  await apiDirecciones.delete(`/direcciones/${id}`)
+}
+
+// PATCH /api/direcciones/{id}/predeterminada
+export const establecerPredeterminada = async (
+  id: number
+): Promise<Direccion> => {
+  const respuesta = await apiDirecciones.patch<Direccion>(
+    `/direcciones/${id}/predeterminada`
+  )
+
+  return respuesta.data
+}

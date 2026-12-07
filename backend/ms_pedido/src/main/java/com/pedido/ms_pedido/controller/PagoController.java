@@ -1,7 +1,7 @@
 /*
  * PagoController.java — LA RUTA DEL PAGO SIMULADO
  *
- * POST /api/pedidos/{id}/pago con { titular, ultimos4 }.
+ * POST /api/v1/pedidos/{id}/pago con { titular, ultimos4 }.
  * Le pasa todo a PagoService, que decide si se aprueba o se rechaza.
  */
 package com.pedido.ms_pedido.controller;
@@ -17,9 +17,9 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 // Hice un controller aparte para el pago, así no tuve que tocar
-// el PedidoController que ya funcionaba. La ruta igual queda dentro de /api/pedidos.
+// el PedidoController que ya funcionaba. La ruta igual queda dentro de /api/v1/pedidos.
 @RestController
-@RequestMapping("/api/pedidos")
+@RequestMapping("/api/v1/pedidos")
 public class PagoController {
 
     private final PagoService pagoService;
